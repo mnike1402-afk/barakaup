@@ -153,6 +153,7 @@ export default function Navbar() {
                 onClick={() => setLangDropdownOpen(!langDropdownOpen)}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition-all"
                 title="Select Language"
+                aria-label="Select Language"
               >
                 <Globe className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span className="hidden sm:inline">{currentLangObj.flag}</span>
@@ -192,6 +193,7 @@ export default function Navbar() {
               href="/marketplace?category=Favorites"
               className="relative p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors"
               title={language === 'ru' ? 'Избранное' : language === 'uz' ? 'Sevimlilar' : 'Favorites'}
+              aria-label="Favorites"
             >
               <Heart className={`w-5 h-5 ${favoritesCount > 0 ? 'fill-[#C9452A] text-[#C9452A]' : ''}`} />
               {favoritesCount > 0 && (
@@ -206,6 +208,7 @@ export default function Navbar() {
               href="/checkout"
               className="relative p-2 rounded-xl text-white hover:bg-white/10 border border-white/20 transition-all flex items-center justify-center"
               title="Cart / Xarid savati"
+              aria-label="Shopping Cart"
             >
               <ShoppingBag className="w-5 h-5" />
               {itemCount > 0 && (
@@ -299,6 +302,7 @@ export default function Navbar() {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-2 rounded-xl text-white hover:bg-white/10 border border-white/20"
+              aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -370,10 +374,12 @@ export default function Navbar() {
 
             <div className="py-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-stone-600 mb-1">
+                <label htmlFor="navbar-region-select" className="block text-xs font-bold text-stone-600 mb-1">
                   {language === 'ru' ? 'Область / Регион' : language === 'uz' ? 'Viloyat / Hudud' : 'Region'}
                 </label>
                 <select
+                  id="navbar-region-select"
+                  aria-label={language === 'ru' ? 'Область / Регион' : language === 'uz' ? 'Viloyat / Hudud' : 'Region'}
                   value={selectedCity}
                   onChange={(e) => {
                     setSelectedCity(e.target.value);

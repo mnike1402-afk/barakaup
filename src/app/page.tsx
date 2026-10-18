@@ -217,9 +217,9 @@ export default function HomePage() {
                   <span className="text-[10px] font-black text-[#F59E0B] uppercase tracking-widest">
                     {language === 'ru' ? 'СВЕЖИЕ СКИДКИ' : language === 'uz' ? 'YANGI CHEGIRMA' : 'FRESH DROPS'}
                   </span>
-                  <h3 className="font-bold text-white text-base">
+                  <p className="font-bold text-white text-base">
                     {language === 'ru' ? 'Выбор дня • Свежие блюда с кухни' : language === 'uz' ? "Sog'lom tanlov • Yangi taomlar to'plami" : 'Chef\'s Pick • Fresh Kitchen Surplus'}
-                  </h3>
+                  </p>
                   <p className="text-xs text-[#C5D3CC]">
                     {language === 'ru' ? 'Партнеры: Andijon Tandir, Bobur Osh, Vodiy Shirinliklari' : 'Hamkorlar: Andijon Tandir, Bobur Osh, Vodiy Shirinliklari'}
                   </p>
@@ -426,7 +426,7 @@ export default function HomePage() {
                         <div className="text-base font-black text-[#1E3A2F]">
                           {formatUZS(listing.discountedPrice)}
                         </div>
-                        <div className="text-[11px] text-stone-400 line-through">
+                        <div className="text-[11px] text-stone-600 line-through font-semibold">
                           {formatUZS(listing.originalPrice)}
                         </div>
                       </div>

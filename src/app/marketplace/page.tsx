@@ -250,10 +250,12 @@ export default function MarketplacePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-stone-100 text-xs">
           {/* City */}
           <div>
-            <label className="block text-stone-600 font-bold mb-1">
+            <label htmlFor="marketplace-filter-city" className="block text-stone-600 font-bold mb-1">
               {language === 'ru' ? 'Область / Город' : language === 'uz' ? 'Viloyat / Shahar' : 'Region'}
             </label>
             <select
+              id="marketplace-filter-city"
+              aria-label={language === 'ru' ? 'Область / Город' : language === 'uz' ? 'Viloyat / Shahar' : 'Region'}
               value={city}
               onChange={(e) => {
                 setCity(e.target.value);
@@ -273,10 +275,12 @@ export default function MarketplacePage() {
 
           {/* District */}
           <div>
-            <label className="block text-stone-600 font-bold mb-1">
+            <label htmlFor="marketplace-filter-district" className="block text-stone-600 font-bold mb-1">
               {language === 'ru' ? 'Район' : language === 'uz' ? 'Tuman' : 'District'}
             </label>
             <select
+              id="marketplace-filter-district"
+              aria-label={language === 'ru' ? 'Район' : language === 'uz' ? 'Tuman' : 'District'}
               value={district}
               onChange={(e) => {
                 setDistrict(e.target.value);
@@ -296,10 +300,12 @@ export default function MarketplacePage() {
 
           {/* Discount */}
           <div>
-            <label className="block text-stone-600 font-bold mb-1">
+            <label htmlFor="marketplace-filter-discount" className="block text-stone-600 font-bold mb-1">
               {language === 'ru' ? 'Скидка' : language === 'uz' ? 'Chegirma darajasi' : 'Min Discount'}
             </label>
             <select
+              id="marketplace-filter-discount"
+              aria-label={language === 'ru' ? 'Скидка' : language === 'uz' ? 'Chegirma darajasi' : 'Min Discount'}
               value={minDiscount}
               onChange={(e) => {
                 setMinDiscount(e.target.value ? parseInt(e.target.value) : '');
@@ -317,10 +323,12 @@ export default function MarketplacePage() {
 
           {/* Sort */}
           <div>
-            <label className="block text-stone-600 font-bold mb-1">
+            <label htmlFor="marketplace-filter-sort" className="block text-stone-600 font-bold mb-1">
               {language === 'ru' ? 'Сортировка' : language === 'uz' ? 'Saralash' : 'Sort by'}
             </label>
             <select
+              id="marketplace-filter-sort"
+              aria-label={language === 'ru' ? 'Сортировка' : language === 'uz' ? 'Saralash' : 'Sort by'}
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value);
@@ -490,7 +498,7 @@ export default function MarketplacePage() {
                       <div className="text-base font-black text-[#1E3A2F]">
                         {formatUZS(listing.discountedPrice)}
                       </div>
-                      <div className="text-[10px] text-stone-400 line-through">
+                      <div className="text-[10px] text-stone-600 line-through font-semibold">
                         {formatUZS(listing.originalPrice)}
                       </div>
                     </div>

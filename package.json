@@ -15,7 +15,8 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
-    "geo:pipeline": "node scripts/geo/run-pipeline.cjs"
+    "geo:pipeline": "node scripts/geo/run-pipeline.cjs",
+    "geo:load": "node scripts/geo/run-pipeline.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.4.0",

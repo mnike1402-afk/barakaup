@@ -61,17 +61,27 @@ export default function Footer() {
           {/* Quick Links */}
           <div className="space-y-3">
             <h4 className="text-white font-bold text-sm">Platforma</h4>
-            <ul className="text-xs space-y-1.5 text-[#C5D3CC]">
-              <li><a href="/marketplace" className="hover:text-white transition-colors">{t.navDeals}</a></li>
-              <li><a href="/map" className="hover:text-white transition-colors">{t.navMap}</a></li>
-              <li><a href="/orders" className="hover:text-white transition-colors">{t.navOrders}</a></li>
-              <li><a href="/seller" className="hover:text-white transition-colors">{t.navSellerDashboard}</a></li>
+            <ul className="text-xs space-y-1 text-[#C5D3CC]">
+              <li><a href="/marketplace" className="inline-block py-1 hover:text-white transition-colors">{t.navDeals}</a></li>
+              <li><a href="/map" className="inline-block py-1 hover:text-white transition-colors">{t.navMap}</a></li>
+              <li><a href="/orders" className="inline-block py-1 hover:text-white transition-colors">{t.navOrders}</a></li>
+              <li><a href="/seller" className="inline-block py-1 hover:text-white transition-colors">{t.navSellerDashboard}</a></li>
+              <li><a href="/food-safety" className="inline-block py-1 hover:text-white transition-colors">Oziq-ovqat xavfsizligi</a></li>
+              <li><a href="/privacy" className="inline-block py-1 hover:text-white transition-colors">Maxfiylik siyosati</a></li>
+              <li><a href="/terms" className="inline-block py-1 hover:text-white transition-colors">Ommaviy oferta</a></li>
             </ul>
           </div>
         </div>
 
         <div className="border-t border-white/10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#A3B8B0]">
           <p>© 2026 BarakaUP. Barcha huquqlar himoyalangan. Andijon, O&apos;zbekiston.</p>
+          <div className="flex items-center gap-4 text-[11px]">
+            <a href="/privacy" className="hover:text-white transition-colors">Maxfiylik</a>
+            <span>•</span>
+            <a href="/terms" className="hover:text-white transition-colors">Oferta</a>
+            <span>•</span>
+            <a href="/consent" className="hover:text-white transition-colors">Rozilik</a>
+          </div>
           <p className="flex items-center gap-1.5 text-[#F3EFE6] font-medium">
             <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
             <span>{t.sloganTitle}</span>

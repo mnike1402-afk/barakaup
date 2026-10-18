@@ -430,6 +430,7 @@ export default function StoreMap() {
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
             <input
               type="text"
+              aria-label={language === 'ru' ? 'Поиск заведения или блюда' : 'Do‘kon yoki taom qidirish'}
               placeholder={language === 'ru' ? 'Поиск заведения или блюда...' : 'Do‘kon yoki taom qidirish...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -441,6 +442,7 @@ export default function StoreMap() {
             onClick={requestUserLocation}
             className="btn-accent px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs shrink-0"
             title="Geolokatsiyani aniqlash"
+            aria-label="Geolokatsiyani aniqlash"
           >
             <Compass className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">
@@ -453,6 +455,8 @@ export default function StoreMap() {
         <div className="flex items-center gap-2 text-xs">
           {/* District Selector */}
           <select
+            id="map-district-select"
+            aria-label={language === 'ru' ? 'Выбрать район' : 'Tumanni tanlash'}
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
             className="p-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-800"
@@ -468,6 +472,8 @@ export default function StoreMap() {
           {/* Mahalla Selector */}
           {mahallasList.length > 0 && (
             <select
+              id="map-mahalla-select"
+              aria-label={language === 'ru' ? 'Выбрать махаллю' : 'Mahallani tanlash'}
               value={selectedMahalla}
               onChange={(e) => setSelectedMahalla(e.target.value)}
               className="p-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-800 max-w-[160px]"
@@ -484,6 +490,8 @@ export default function StoreMap() {
           {/* Radius Selector */}
           {userLocation && (
             <select
+              id="map-radius-select"
+              aria-label={language === 'ru' ? 'Выбрать радиус поиска' : 'Qidiruv radiusini tanlash'}
               value={selectedRadius}
               onChange={(e) => setSelectedRadius(Number(e.target.value))}
               className="p-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-800"

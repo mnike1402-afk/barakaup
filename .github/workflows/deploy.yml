@@ -1,0 +1,92 @@
+name: Production Deployment (SSH + Auto-Rollback)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: 'Git tag or commit SHA to deploy (default: latest)'
+        required: false
+        default: 'latest'
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Production VPS
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.DOMAIN_NAME || 'foodgo.uz' }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure SSH Key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Add Known Hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT || '22' }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Execute Zero-Downtime Deployment & Healthcheck
+        run: |
+          ssh -p ${{ secrets.SSH_PORT || '22' }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} 'bash -s' << 'EOF'
+            set -e
+            DEPLOY_DIR="${DEPLOY_PATH:-/opt/barakaup}"
+            cd "$DEPLOY_DIR"
+
+            echo "[DEPLOY] Navigated to $DEPLOY_DIR"
+            echo "[DEPLOY] Recording previous deployment state for rollback..."
+            PREV_IMAGE_ID=$(docker compose -f docker-compose.prod.yml images -q web 2>/dev/null || echo "")
+
+            echo "[DEPLOY] Pulling latest repository code..."
+            git fetch --tags origin
+            git checkout ${{ github.ref_name }}
+
+            echo "[DEPLOY] Creating pre-deploy database backup..."
+            if [ -f "scripts/backup-db.cjs" ]; then
+              docker compose -f docker-compose.prod.yml exec -T web node scripts/backup-db.cjs || true
+            fi
+
+            echo "[DEPLOY] Building new web container image..."
+            docker compose -f docker-compose.prod.yml build web
+
+            echo "[DEPLOY] Starting services..."
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+
+            echo "[DEPLOY] Verifying application health..."
+            HEALTHY=0
+            for i in $(seq 1 12); do
+              sleep 5
+              STATUS_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/api/health || echo "000")
+              echo "[DEPLOY HEALTHCHECK] Attempt $i/12 -> HTTP $STATUS_CODE"
+              if [ "$STATUS_CODE" -eq 200 ]; then
+                HEALTHY=1
+                break
+              fi
+            done
+
+            if [ "$HEALTHY" -ne 1 ]; then
+              echo "[DEPLOY ERROR] Application healthcheck failed (Status: $STATUS_CODE). Initiating rollback..."
+              if [ -n "$PREV_IMAGE_ID" ]; then
+                echo "[ROLLBACK] Reverting to previous web image: $PREV_IMAGE_ID"
+                docker tag "$PREV_IMAGE_ID" barakaup-web:latest || true
+                docker compose -f docker-compose.prod.yml up -d web
+              fi
+              echo "[DEPLOY FAILED] Rolled back to previous image. Please inspect docker logs."
+              exit 1
+            fi
+
+            echo "[DEPLOY SUCCESS] BarakaUP production deployment verified successfully! (HTTP 200 on /api/health)"
+          EOF

@@ -5,64 +5,102 @@ export interface StockReservationItem {
   quantity: number;
 }
 
+export interface ReservationResultItem {
+  id: string;
+  title: string;
+  remainingQuantity: number;
+  status: string;
+}
+
 /**
- * Validates and atomically decrements stock for one or more items within a Prisma transaction.
- * Automatically marks listings as SOLD_OUT when quantity reaches 0.
- * Throws an informative error if requested quantity exceeds available stock or if listing is not active.
+ * Validates and atomically decrements stock for one or more items within a Prisma transaction
+ * using an atomic conditional UPDATE:
+ *
+ * UPDATE "Listing"
+ * SET quantity = quantity - $1,
+ *     status = CASE WHEN (quantity - $1) = 0 THEN 'SOLD_OUT' ELSE status END,
+ *     "updatedAt" = CURRENT_TIMESTAMP
+ * WHERE id = $2 AND quantity >= $1 AND status = 'ACTIVE'
+ * RETURNING id, title, quantity, status;
+ *
+ * This completely prevents race conditions and overselling under high concurrency.
  */
 export async function reserveStockTransaction(
   tx: Prisma.TransactionClient,
   items: StockReservationItem[]
-) {
+): Promise<ReservationResultItem[]> {
+  const results: ReservationResultItem[] = [];
+
   for (const item of items) {
     if (!item.quantity || item.quantity <= 0) {
       throw new Error(`Quantity for item ${item.listingId} must be greater than zero`);
     }
 
-    // Retrieve fresh listing record with lock/transaction semantics
-    const listing = await tx.listing.findUnique({
-      where: { id: item.listingId },
-    });
+    // Execute atomic conditional decrement query
+    const rows = await tx.$queryRaw<Array<{
+      id: string;
+      title: string;
+      quantity: number;
+      status: string;
+    }>>`
+      UPDATE "Listing"
+      SET 
+        quantity = quantity - ${item.quantity},
+        status = CASE WHEN (quantity - ${item.quantity}) = 0 THEN 'SOLD_OUT' ELSE status END,
+        "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = ${item.listingId} 
+        AND quantity >= ${item.quantity} 
+        AND status = 'ACTIVE'
+      RETURNING id, title, quantity, status;
+    `;
 
-    if (!listing) {
-      throw new Error(`Listing with ID ${item.listingId} not found`);
+    // If no row was updated, diagnose the exact reason to provide a clear error message
+    if (!rows || rows.length === 0) {
+      const listing = await tx.listing.findUnique({
+        where: { id: item.listingId },
+        select: { id: true, title: true, quantity: true, status: true },
+      });
+
+      if (!listing) {
+        throw new Error(`Listing with ID "${item.listingId}" not found`);
+      }
+
+      if (listing.status !== 'ACTIVE') {
+        throw new Error(
+          `Listing "${listing.title}" is currently unavailable (${listing.status})`
+        );
+      }
+
+      if (listing.quantity < item.quantity) {
+        throw new Error(
+          `Insufficient inventory for "${listing.title}". Requested: ${item.quantity}, Available: ${listing.quantity}`
+        );
+      }
+
+      throw new Error(`Failed to reserve stock for "${listing.title}" due to concurrent update`);
     }
 
-    if (listing.status !== 'ACTIVE') {
-      throw new Error(
-        `Listing "${listing.title}" is currently unavailable (${listing.status})`
-      );
-    }
-
-    if (listing.quantity < item.quantity) {
-      throw new Error(
-        `Insufficient inventory for "${listing.title}". Requested: ${item.quantity}, Available: ${listing.quantity}`
-      );
-    }
-
-    const newQuantity = listing.quantity - item.quantity;
-    const newStatus = newQuantity === 0 ? 'SOLD_OUT' : 'ACTIVE';
-
-    await tx.listing.update({
-      where: { id: item.listingId },
-      data: {
-        quantity: newQuantity,
-        status: newStatus,
-      },
+    const updated = rows[0];
+    results.push({
+      id: updated.id,
+      title: updated.title,
+      remainingQuantity: updated.quantity,
+      status: updated.status,
     });
   }
+
+  return results;
 }
 
 /**
  * Atomically restores stock when an order is cancelled.
- * Automatically switches status from SOLD_OUT back to ACTIVE if stock is restored.
+ * Automatically switches status from SOLD_OUT back to ACTIVE.
  * Idempotency safeguard: Checks that the order is actually in a cancellable state.
  */
 export async function restoreStockTransaction(
   tx: Prisma.TransactionClient,
   orderId: string
-) {
-  // Fresh check inside the transaction to prevent double restoration
+): Promise<void> {
   const order = await tx.order.findUnique({
     where: { id: orderId },
     include: { orderItems: true },
@@ -78,21 +116,13 @@ export async function restoreStockTransaction(
   }
 
   for (const item of order.orderItems) {
-    const listing = await tx.listing.findUnique({
-      where: { id: item.listingId },
-    });
-
-    if (listing) {
-      const restoredQuantity = listing.quantity + item.quantity;
-      const newStatus = listing.status === 'SOLD_OUT' ? 'ACTIVE' : listing.status;
-
-      await tx.listing.update({
-        where: { id: listing.id },
-        data: {
-          quantity: restoredQuantity,
-          status: newStatus,
-        },
-      });
-    }
+    await tx.$executeRaw`
+      UPDATE "Listing"
+      SET 
+        quantity = quantity + ${item.quantity},
+        status = CASE WHEN status = 'SOLD_OUT' THEN 'ACTIVE' ELSE status END,
+        "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = ${item.listingId};
+    `;
   }
 }

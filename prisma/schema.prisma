@@ -1,47 +1,63 @@
-// Prisma Schema for BarakaUP - Food Surplus Marketplace for Uzbekistan
+// Prisma Schema for FoodGO / BarakaUP - Food Surplus Marketplace for Uzbekistan
+// Database Engine: PostgreSQL with PostGIS Spatial Extension
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
 }
 
 model User {
-  id           String           @id @default(cuid())
-  email        String           @unique
+  id           String   @id @default(cuid())
+  email        String   @unique
   name         String
   phone        String?
-  role         String           @default("CUSTOMER") // "CUSTOMER" | "SELLER" | "ADMIN"
+  role         String   @default("CUSTOMER") // "CUSTOMER" | "SELLER" | "ADMIN"
   passwordHash String
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  noShowCount  Int      @default(0)          // Tracks uncollected orders for cash payment policy
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   businessProfile BusinessProfile?
   orders          Order[]
+  reviews         Review[]
   auditLogs       AuditLog[]
 }
 
 model BusinessProfile {
-  id           String    @id @default(cuid())
-  userId       String    @unique
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   businessName String
-  category     String    // "Bakery", "Cafe", "Restaurant", "Supermarket", "Pastry"
-  city         String    // "Tashkent", "Samarkand", "Bukhara", etc.
-  district     String    // "Chilanzar", "Yunusabad", "Mirabad", "Mirzo Ulugbek", "Yakkasaray", etc.
+  category     String   // "Bakery", "Cafe", "Restaurant", "Supermarket", "Pastry"
+  city         String   // "Andijon", "Xonabod", "Asaka", etc.
+  district     String   // e.g. "Andijon shahar", "Asaka tumani", etc.
+  districtCode Int?     // 7-digit SOATO code
+  mahallaId    String?  // 10-digit SOATO code
+  mahallaName  String?
+  streetName   String?
   address      String
   phone        String
   bio          String?
   bannerImage  String?
-  isVerified   Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  isVerified   Boolean  @default(true)
+  
+  // PostGIS spatial point for geolocation
+  latitude     Float?
+  longitude    Float?
+  location     Unsupported("geometry(Point, 4326)")?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   listings Listing[]
   orders   Order[]
+  reviews  Review[]
 }
 
 model Listing {
@@ -52,10 +68,11 @@ model Listing {
   description        String
   listingType        String          @default("STANDARD") // "STANDARD" | "SURPRISE_BOX"
   category           String          // "Bakery", "Meals", "Surprise Box", "Groceries", "Desserts", "Dairy"
-  originalPrice      Int             // Stored as integer minor units in UZS
+  originalPrice      Int             // In UZS
   discountPercentage Int             // 30 to 50
   discountedPrice    Int             // Calculated server-side in UZS
   quantity           Int             // Available stock
+  weightGrams        Int?            // Approximate weight for rescued food calculation (e.g. 500g)
   pickupStart        DateTime
   pickupEnd          DateTime
   expiryDate         DateTime
@@ -67,6 +84,9 @@ model Listing {
   updatedAt          DateTime        @updatedAt
 
   orderItems OrderItem[]
+
+  @@index([businessId])
+  @@index([status])
 }
 
 model Order {
@@ -78,20 +98,36 @@ model Order {
   business           BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
   totalOriginal      Int             // In UZS
   totalDiscounted    Int             // In UZS
-  status             String          @default("PENDING") // "PENDING" | "CONFIRMED" | "READY_FOR_PICKUP" | "COLLECTED" | "CANCELLED" | "EXPIRED"
+  platformCommission Int             @default(0) // In UZS
+  status             String          @default("PENDING") // "PENDING" | "CONFIRMED" | "READY_FOR_PICKUP" | "COLLECTED" | "CANCELLED" | "EXPIRED" | "NO_SHOW" | "DISPUTED"
+  
+  // Pickup verification credentials
   pickupCode         String          @unique // e.g. "BUP-8K2"
+  pinCode            String?                 // 4-digit numeric verbal PIN (e.g. "4821")
+  qrToken            String?                 // Signed HMAC QR token with expiration
+  failedPinAttempts  Int             @default(0)
+  isPinLocked        Boolean         @default(false)
+
   pickupStart        DateTime
   pickupEnd          DateTime
-  paymentMethod      String          @default("MOCK") // "MOCK" | "CLICK" | "PAYME"
+  paymentMethod      String          @default("MOCK") // "MOCK" | "CLICK" | "PAYME" | "UZUM" | "CASH"
   paymentStatus      String          @default("PAID") // "PENDING" | "PAID" | "REFUNDED" | "FAILED"
+  
   collectedAt        DateTime?
   cancelledAt        DateTime?
   cancellationReason String?
+  disputeReason      String?
+  
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
   orderItems         OrderItem[]
   paymentTransaction PaymentTransaction?
+  review             Review?
+
+  @@index([customerId])
+  @@index([businessId])
+  @@index([status])
 }
 
 model OrderItem {
@@ -102,15 +138,33 @@ model OrderItem {
   listing      Listing  @relation(fields: [listingId], references: [id], onDelete: Restrict)
   title        String
   quantity     Int
-  pricePerUnit Int      // Discounted price per unit in UZS
+  pricePerUnit Int      // In UZS
   totalPrice   Int      // In UZS
+
+  @@index([orderId])
+}
+
+model Review {
+  id         String          @id @default(cuid())
+  orderId    String          @unique
+  order      Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   User            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  businessId String
+  business   BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  rating     Int             // 1 to 5
+  comment    String?
+  createdAt  DateTime        @default(now())
+
+  @@index([businessId])
+  @@index([customerId])
 }
 
 model PaymentTransaction {
   id           String   @id @default(cuid())
   orderId      String   @unique
   order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  provider     String   // "MOCK" | "CLICK" | "PAYME"
+  provider     String   // "MOCK" | "CLICK" | "PAYME" | "UZUM" | "CASH"
   providerTxId String
   amount       Int      // In UZS
   status       String   // "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED"
@@ -127,4 +181,56 @@ model AuditLog {
   entityId   String
   details    String?  // JSON formatted details
   createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+// Spatial Geodata Models (PostGIS)
+
+model District {
+  code         Int                                         @id // 7-digit SOATO code (e.g. 1703401)
+  name         String                                      @unique
+  regionName   String                                      @default("Andijon viloyati")
+  geom         Unsupported("geometry(MultiPolygon, 4326)")?
+  isLaunchZone Boolean                                     @default(true)
+  createdAt    DateTime                                    @default(now())
+}
+
+model Mahalla {
+  id           String                                      @id // SOATO code or unique id
+  soatoCode    String                                      @unique
+  name         String
+  districtName String
+  districtCode Int
+  version      String                                      // '2023' | 'eski tahrir'
+  geom         Unsupported("geometry(MultiPolygon, 4326)")?
+  centerLat    Float
+  centerLng    Float
+  areaM2       Float?
+  createdAt    DateTime                                    @default(now())
+
+  @@index([districtCode])
+}
+
+model Street {
+  id           String                                         @id @default(cuid())
+  kochaId      Int?
+  name         String
+  type         String                                         // Ko'cha, Tor ko'cha, etc.
+  mahallaSoato String
+  districtName String
+  geom         Unsupported("geometry(MultiLineString, 4326)")?
+  createdAt    DateTime                                       @default(now())
+
+  @@index([name])
+  @@index([mahallaSoato])
+}
+
+model PlatformSettings {
+  id                   String   @id @default("global")
+  commissionPercentage Int      @default(15) // Platform commission in % (e.g. 15%)
+  maxUncollectedCash   Int      @default(2)  // Max active uncollected cash orders per user
+  maxUncollectedAmount Int      @default(150000) // Max 150,000 UZS for cash on delivery
+  maxNoShowAllowed     Int      @default(2)  // After 2 no-shows, cash payment is disabled
+  updatedAt            DateTime @updatedAt
 }

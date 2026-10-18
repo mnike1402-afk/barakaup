@@ -50,3 +50,11 @@ next-env.d.ts
 /data/raw/
 /data/processed/
 
+# database backups
+/backups/*.dump
+/backups/*.sql
+/backups/*.tar
+
+# local media uploads
+/public/uploads/*
+!/public/uploads/.gitkeep

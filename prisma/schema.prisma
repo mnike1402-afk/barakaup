@@ -178,6 +178,9 @@ model PaymentTransaction {
   status       String   // "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED"
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([providerTxId])
+  @@index([provider])
 }
 
 model AuditLog {

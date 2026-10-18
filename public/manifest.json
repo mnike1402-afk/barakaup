@@ -1,17 +1,17 @@
 {
   "name": "BarakaUP — Oziq-ovqat Isrofiga Qarshi",
   "short_name": "BarakaUP",
-  "description": "Toshkentda 30% dan 50% gacha arzon yangi ortiqcha taomlar va Surprise Box xaridi",
+  "description": "Andijonda 30% dan 50% gacha arzon yangi ortiqcha taomlar va Surprise Box platformasi",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#060C08",
-  "theme_color": "#060C08",
+  "theme_color": "#1E3A2F",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/file.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
     }
   ]
 }

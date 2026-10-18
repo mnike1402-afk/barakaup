@@ -1,66 +1,144 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ORDER_STATUSES,
+  ALLOWED_TRANSITIONS,
   isValidTransition,
   assertValidTransition,
   canCustomerCancelOrder,
   canVerifyPickup,
+  OrderStatus,
 } from './order-state';
 
-describe('Order State Machine', () => {
-  it('permits valid state progressions', () => {
-    // Normal happy path: PENDING -> CONFIRMED -> READY_FOR_PICKUP -> COLLECTED
-    expect(isValidTransition('PENDING', 'CONFIRMED')).toBe(true);
-    expect(isValidTransition('CONFIRMED', 'READY_FOR_PICKUP')).toBe(true);
-    expect(isValidTransition('READY_FOR_PICKUP', 'COLLECTED')).toBe(true);
+describe('Unified Order State Machine', () => {
+  const allStatuses: OrderStatus[] = [
+    'CREATED',
+    'PAID',
+    'CONFIRMED',
+    'READY_FOR_PICKUP',
+    'COMPLETED',
+    'CANCELLED',
+    'EXPIRED',
+    'NO_SHOW',
+    'DISPUTED',
+  ];
+
+  describe('Allowed Transitions (Happy Paths & Valid Exceptions)', () => {
+    it('allows CREATED -> PAID (online payment)', () => {
+      expect(isValidTransition('CREATED', 'PAID')).toBe(true);
+    });
+
+    it('allows CREATED -> CONFIRMED (cash order)', () => {
+      expect(isValidTransition('CREATED', 'CONFIRMED')).toBe(true);
+    });
+
+    it('allows CREATED -> EXPIRED (10-minute hold elapsed)', () => {
+      expect(isValidTransition('CREATED', 'EXPIRED')).toBe(true);
+    });
+
+    it('allows CREATED -> CANCELLED (customer abandoned)', () => {
+      expect(isValidTransition('CREATED', 'CANCELLED')).toBe(true);
+    });
+
+    it('allows PAID -> READY_FOR_PICKUP', () => {
+      expect(isValidTransition('PAID', 'READY_FOR_PICKUP')).toBe(true);
+    });
+
+    it('allows CONFIRMED -> READY_FOR_PICKUP', () => {
+      expect(isValidTransition('CONFIRMED', 'READY_FOR_PICKUP')).toBe(true);
+    });
+
+    it('allows READY_FOR_PICKUP -> COMPLETED (QR/PIN handover)', () => {
+      expect(isValidTransition('READY_FOR_PICKUP', 'COMPLETED')).toBe(true);
+    });
+
+    it('allows READY_FOR_PICKUP -> NO_SHOW (window ended uncollected)', () => {
+      expect(isValidTransition('READY_FOR_PICKUP', 'NO_SHOW')).toBe(true);
+    });
+
+    it('allows READY_FOR_PICKUP -> CANCELLED (merchant emergency cancel with refund)', () => {
+      expect(isValidTransition('READY_FOR_PICKUP', 'CANCELLED')).toBe(true);
+    });
+
+    it('allows COMPLETED -> DISPUTED (quality/safety grievance)', () => {
+      expect(isValidTransition('COMPLETED', 'DISPUTED')).toBe(true);
+    });
+
+    it('allows DISPUTED -> COMPLETED (dispute resolved in seller favor)', () => {
+      expect(isValidTransition('DISPUTED', 'COMPLETED')).toBe(true);
+    });
+
+    it('allows DISPUTED -> CANCELLED (dispute resolved in buyer favor with refund)', () => {
+      expect(isValidTransition('DISPUTED', 'CANCELLED')).toBe(true);
+    });
   });
 
-  it('permits cancellations from eligible states', () => {
-    expect(isValidTransition('PENDING', 'CANCELLED')).toBe(true);
-    expect(isValidTransition('CONFIRMED', 'CANCELLED')).toBe(true);
+  describe('Disallowed Transitions (Strict Security Violations)', () => {
+    it('blocks jumping directly from CREATED to COMPLETED without payment/pickup', () => {
+      expect(isValidTransition('CREATED', 'COMPLETED')).toBe(false);
+      expect(() => assertValidTransition('CREATED', 'COMPLETED')).toThrowError(/INVALID_ORDER_TRANSITION/);
+    });
+
+    it('blocks jumping directly from CREATED to READY_FOR_PICKUP without payment', () => {
+      expect(isValidTransition('CREATED', 'READY_FOR_PICKUP')).toBe(false);
+      expect(() => assertValidTransition('CREATED', 'READY_FOR_PICKUP')).toThrowError();
+    });
+
+    it('blocks transitioning from terminal CANCELLED state to any other state', () => {
+      for (const target of allStatuses) {
+        expect(isValidTransition('CANCELLED', target)).toBe(false);
+        expect(() => assertValidTransition('CANCELLED', target)).toThrowError();
+      }
+    });
+
+    it('blocks transitioning from terminal EXPIRED state to COMPLETED or PAID', () => {
+      expect(isValidTransition('EXPIRED', 'PAID')).toBe(false);
+      expect(isValidTransition('EXPIRED', 'COMPLETED')).toBe(false);
+      expect(isValidTransition('EXPIRED', 'READY_FOR_PICKUP')).toBe(false);
+    });
+
+    it('blocks resurrecting a COMPLETED order back to CREATED or PAID', () => {
+      expect(isValidTransition('COMPLETED', 'CREATED')).toBe(false);
+      expect(isValidTransition('COMPLETED', 'PAID')).toBe(false);
+      expect(isValidTransition('COMPLETED', 'READY_FOR_PICKUP')).toBe(false);
+    });
   });
 
-  it('rejects invalid state progressions', () => {
-    // Cannot skip directly from PENDING to COLLECTED
-    expect(isValidTransition('PENDING', 'COLLECTED')).toBe(false);
-    // Cannot collect after cancelled
-    expect(isValidTransition('CANCELLED', 'COLLECTED')).toBe(false);
-    // Terminal state COLLECTED has no transitions
-    expect(isValidTransition('COLLECTED', 'PENDING')).toBe(false);
-    expect(isValidTransition('COLLECTED', 'CANCELLED')).toBe(false);
-    expect(isValidTransition('COLLECTED', 'COLLECTED')).toBe(false);
+  describe('Customer Cancellation Policy', () => {
+    it('allows cancellation for PAID or CONFIRMED orders before pickupStart', () => {
+      const future = new Date(Date.now() + 3600000); // 1 hour in future
+      expect(canCustomerCancelOrder('PAID', future).canCancel).toBe(true);
+      expect(canCustomerCancelOrder('CONFIRMED', future).canCancel).toBe(true);
+    });
+
+    it('disallows cancellation after pickup window has started', () => {
+      const past = new Date(Date.now() - 3600000); // 1 hour ago
+      const res = canCustomerCancelOrder('PAID', past);
+      expect(res.canCancel).toBe(false);
+      expect(res.reason).toMatch(/pickup window has started/);
+    });
+
+    it('disallows cancellation for orders in READY_FOR_PICKUP or COMPLETED status', () => {
+      const future = new Date(Date.now() + 3600000);
+      expect(canCustomerCancelOrder('READY_FOR_PICKUP', future).canCancel).toBe(false);
+      expect(canCustomerCancelOrder('COMPLETED', future).canCancel).toBe(false);
+    });
   });
 
-  it('assertValidTransition throws on illegal transitions', () => {
-    expect(() => assertValidTransition('COLLECTED', 'READY_FOR_PICKUP')).toThrow(
-      /INVALID_ORDER_TRANSITION/
-    );
-  });
+  describe('Pickup Verification Readiness', () => {
+    it('permits verification when READY_FOR_PICKUP', () => {
+      expect(canVerifyPickup('READY_FOR_PICKUP').canVerify).toBe(true);
+    });
 
-  it('enforces cancellation rules based on pickup window', () => {
-    const futurePickup = new Date(Date.now() + 3600 * 1000); // 1 hour in future
-    const pastPickup = new Date(Date.now() - 3600 * 1000);   // 1 hour in past
+    it('rejects double collection for already COMPLETED orders', () => {
+      const res = canVerifyPickup('COMPLETED');
+      expect(res.canVerify).toBe(false);
+      expect(res.reason).toMatch(/already been (collected|completed)/);
+    });
 
-    // Can cancel if in PENDING and before pickupStart
-    expect(canCustomerCancelOrder('PENDING', futurePickup).canCancel).toBe(true);
-    expect(canCustomerCancelOrder('CONFIRMED', futurePickup).canCancel).toBe(true);
-
-    // Cannot cancel after pickup window has begun
-    expect(canCustomerCancelOrder('PENDING', pastPickup).canCancel).toBe(false);
-    expect(canCustomerCancelOrder('READY_FOR_PICKUP', futurePickup).canCancel).toBe(false);
-    expect(canCustomerCancelOrder('COLLECTED', futurePickup).canCancel).toBe(false);
-  });
-
-  it('prevents double collection and enforces collection readiness', () => {
-    // Valid when ready for pickup or confirmed
-    expect(canVerifyPickup('READY_FOR_PICKUP').canVerify).toBe(true);
-    expect(canVerifyPickup('CONFIRMED').canVerify).toBe(true);
-
-    // CRITICAL ACCEPTANCE: A collected order cannot be collected again!
-    const collectedCheck = canVerifyPickup('COLLECTED');
-    expect(collectedCheck.canVerify).toBe(false);
-    expect(collectedCheck.reason).toContain('already been collected');
-
-    // Cancelled orders cannot be collected
-    expect(canVerifyPickup('CANCELLED').canVerify).toBe(false);
+    it('rejects verification for CANCELLED or EXPIRED orders', () => {
+      expect(canVerifyPickup('CANCELLED').canVerify).toBe(false);
+      expect(canVerifyPickup('EXPIRED').canVerify).toBe(false);
+      expect(canVerifyPickup('NO_SHOW').canVerify).toBe(false);
+    });
   });
 });

@@ -1,30 +1,54 @@
 // Order State Machine for BarakaUP Marketplace
+// Lifecycle: CREATED -> PAID (or CONFIRMED for CASH) -> READY_FOR_PICKUP -> COMPLETED;
+// Terminal & exception states: CANCELLED, EXPIRED, NO_SHOW, DISPUTED.
 
 export type OrderStatus =
-  | 'PENDING'
+  | 'CREATED'
+  | 'PAID'
   | 'CONFIRMED'
   | 'READY_FOR_PICKUP'
-  | 'COLLECTED'
+  | 'COMPLETED'
   | 'CANCELLED'
-  | 'EXPIRED';
+  | 'EXPIRED'
+  | 'NO_SHOW'
+  | 'DISPUTED';
 
 export const ORDER_STATUSES: Record<OrderStatus, OrderStatus> = {
-  PENDING: 'PENDING',
+  CREATED: 'CREATED',
+  PAID: 'PAID',
   CONFIRMED: 'CONFIRMED',
   READY_FOR_PICKUP: 'READY_FOR_PICKUP',
-  COLLECTED: 'COLLECTED',
+  COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
   EXPIRED: 'EXPIRED',
+  NO_SHOW: 'NO_SHOW',
+  DISPUTED: 'DISPUTED',
 };
 
-// State transitions matrix
+// Comprehensive transition matrix
 export const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['CONFIRMED', 'CANCELLED', 'EXPIRED'],
-  CONFIRMED: ['READY_FOR_PICKUP', 'CANCELLED', 'EXPIRED'],
-  READY_FOR_PICKUP: ['COLLECTED', 'CANCELLED', 'EXPIRED'], // Sellers can cancel if needed
-  COLLECTED: [], // Terminal state
-  CANCELLED: [], // Terminal state
-  EXPIRED: [],   // Terminal state
+  // 1. Initial 10-minute inventory hold upon checkout
+  CREATED: ['PAID', 'CONFIRMED', 'EXPIRED', 'CANCELLED'],
+
+  // 2. Paid online via Click, Payme, Uzum
+  PAID: ['READY_FOR_PICKUP', 'CANCELLED', 'DISPUTED'],
+
+  // 3. Confirmed cash order
+  CONFIRMED: ['READY_FOR_PICKUP', 'CANCELLED', 'DISPUTED'],
+
+  // 4. Kitchen packaged surplus, awaiting customer arrival
+  READY_FOR_PICKUP: ['COMPLETED', 'NO_SHOW', 'CANCELLED', 'DISPUTED'],
+
+  // 5. Successful handover verified via QR/PIN (terminal, except customer dispute window)
+  COMPLETED: ['DISPUTED'],
+
+  // 6. Terminal states
+  CANCELLED: [],
+  EXPIRED: [],
+  NO_SHOW: ['DISPUTED'], // Customer may dispute if merchant marked no-show erroneously
+
+  // 7. Dispute investigation
+  DISPUTED: ['COMPLETED', 'CANCELLED'],
 };
 
 /**
@@ -49,16 +73,17 @@ export function assertValidTransition(fromStatus: OrderStatus | string, toStatus
 
 /**
  * Evaluates whether an order can be cancelled by the customer.
- * Allowed only if status is PENDING or CONFIRMED and current time is before pickupStart.
+ * Permitted in CREATED, PAID, or CONFIRMED state before pickupStart.
  */
 export function canCustomerCancelOrder(
   status: OrderStatus | string,
   pickupStart: Date | string
 ): { canCancel: boolean; reason?: string } {
-  if (status !== 'PENDING' && status !== 'CONFIRMED') {
+  const cancellableStates = ['CREATED', 'PAID', 'CONFIRMED', 'PENDING'];
+  if (!cancellableStates.includes(status)) {
     return {
       canCancel: false,
-      reason: `Orders in '${status}' status cannot be cancelled.`,
+      reason: `Orders in '${status}' status cannot be cancelled by customer.`,
     };
   }
 
@@ -80,12 +105,13 @@ export function canCustomerCancelOrder(
 
 /**
  * Evaluates whether an order is eligible for pickup code verification.
+ * Only orders in READY_FOR_PICKUP (or CONFIRMED/PAID grace) can be completed.
  */
 export function canVerifyPickup(status: OrderStatus | string): { canVerify: boolean; reason?: string } {
-  if (status === 'COLLECTED') {
+  if (status === 'COMPLETED' || status === 'COLLECTED') {
     return {
       canVerify: false,
-      reason: 'This order has already been collected and cannot be collected twice.',
+      reason: 'This order has already been collected and completed.',
     };
   }
 
@@ -96,10 +122,24 @@ export function canVerifyPickup(status: OrderStatus | string): { canVerify: bool
     };
   }
 
-  if (status !== 'READY_FOR_PICKUP' && status !== 'CONFIRMED') {
+  if (status === 'EXPIRED') {
     return {
       canVerify: false,
-      reason: `Order is currently in '${status}' status. It must be prepared and ready before verification.`,
+      reason: 'This order reservation has expired.',
+    };
+  }
+
+  if (status === 'NO_SHOW') {
+    return {
+      canVerify: false,
+      reason: 'This order was marked as uncollected (no-show).',
+    };
+  }
+
+  if (status !== 'READY_FOR_PICKUP' && status !== 'PAID' && status !== 'CONFIRMED') {
+    return {
+      canVerify: false,
+      reason: `Order is in status '${status}' and cannot be picked up yet.`,
     };
   }
 

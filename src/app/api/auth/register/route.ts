@@ -16,7 +16,12 @@ const registerSchema = z.object({
   category: z.string().optional(),
   city: z.string().optional(),
   district: z.string().optional(),
+  districtCode: z.number().optional(),
+  mahallaId: z.string().optional(),
+  mahallaName: z.string().optional(),
   address: z.string().optional(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
 });
 
 export async function POST(request: Request) {
@@ -44,6 +49,53 @@ export async function POST(request: Request) {
 
     const passwordHash = await hashPassword(data.password);
 
+    // Validate seller launch zone via PostGIS if coordinates supplied
+    let resolvedDistrictCode = data.districtCode;
+    let resolvedMahallaId = data.mahallaId;
+    let resolvedMahallaName = data.mahallaName;
+    let resolvedDistrict = data.district;
+
+    if (data.role === 'SELLER' && data.latitude && data.longitude) {
+      try {
+        const launchCheck = await prisma.$queryRaw<
+          Array<{
+            isLaunchZone: boolean;
+            districtCode: number;
+            districtName: string;
+            mahallaId: string | null;
+            mahallaName: string | null;
+          }>
+        >`
+          SELECT 
+            d."isLaunchZone", 
+            d.code as "districtCode", 
+            d.name as "districtName", 
+            m.id as "mahallaId", 
+            m.name as "mahallaName"
+          FROM "District" d
+          LEFT JOIN "Mahalla" m ON ST_Contains(m.geom, ST_SetSRID(ST_Point(${data.longitude}, ${data.latitude}), 4326))
+          WHERE ST_Contains(d.geom, ST_SetSRID(ST_Point(${data.longitude}, ${data.latitude}), 4326))
+          LIMIT 1;
+        `;
+
+        if (!launchCheck || launchCheck.length === 0 || !launchCheck[0].isLaunchZone) {
+          return NextResponse.json(
+            { error: 'Business location is outside of the active launch zone (Andijan pilot)' },
+            { status: 400 }
+          );
+        }
+
+        resolvedDistrictCode = launchCheck[0].districtCode;
+        resolvedDistrict = launchCheck[0].districtName;
+        if (launchCheck[0].mahallaId) {
+          resolvedMahallaId = launchCheck[0].mahallaId;
+          resolvedMahallaName = launchCheck[0].mahallaName;
+        }
+      } catch (geoErr) {
+        logger.warn('Spatial check during registration fell back', { geoErr });
+      }
+    }
+
     // Create user and business profile if seller
     const user = await prisma.user.create({
       data: {
@@ -59,10 +111,14 @@ export async function POST(request: Request) {
                   businessName: data.businessName || `${data.name}'s Kitchen`,
                   category: data.category || 'Bakery',
                   city: data.city || 'Andijon viloyati',
-                  district: data.district || 'Andijon shahri',
+                  district: resolvedDistrict || 'Andijon shahri',
+                  districtCode: resolvedDistrictCode || null,
+                  mahallaId: resolvedMahallaId || null,
+                  mahallaName: resolvedMahallaName || null,
                   address: data.address || 'Andijon, O‘zbekiston',
-
                   phone: data.phone || '+998900000000',
+                  latitude: data.latitude || null,
+                  longitude: data.longitude || null,
                   isVerified: true,
                 },
               }
@@ -72,6 +128,15 @@ export async function POST(request: Request) {
         businessProfile: true,
       },
     });
+
+    // Populate PostGIS location geometry if coordinates supplied
+    if (user.businessProfile && data.latitude && data.longitude) {
+      await prisma.$executeRaw`
+        UPDATE "BusinessProfile" 
+        SET location = ST_SetSRID(ST_Point(${data.longitude}, ${data.latitude}), 4326)
+        WHERE id = ${user.businessProfile.id};
+      `;
+    }
 
     const token = signToken({
       userId: user.id,

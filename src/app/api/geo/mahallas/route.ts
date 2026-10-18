@@ -20,7 +20,32 @@ export async function GET(request: Request) {
       }
     }
 
-    // 1. PostGIS BBox or district query
+    // 1. If only districtCode is requested, return mahallas list for dropdown
+    if (districtCode && !bbox) {
+      try {
+        const rows = await prisma.$queryRaw<
+          Array<{
+            id: string;
+            soatoCode: string;
+            name: string;
+            districtName: string;
+            districtCode: number;
+            centerLat: number;
+            centerLng: number;
+          }>
+        >`
+          SELECT id, "soatoCode", name, "districtName", "districtCode", "centerLat", "centerLng"
+          FROM "Mahalla"
+          WHERE "districtCode" = ${parseInt(districtCode, 10)}
+          ORDER BY name ASC;
+        `;
+        return NextResponse.json({ mahallas: rows });
+      } catch (err) {
+        logger.error('Failed to query mahallas for district', err);
+      }
+    }
+
+    // 2. PostGIS BBox or district query
     try {
       if (bbox) {
         const [minLng, minLat, maxLng, maxLat] = bbox;

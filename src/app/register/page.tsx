@@ -1,11 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { Store, User, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
 import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME } from '@/lib/geo';
+
+const LocationPickerMap = dynamic(() => import('@/components/LocationPickerMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[320px] bg-stone-100 rounded-2xl animate-pulse flex items-center justify-center text-xs text-stone-400">
+      Xarita yuklanmoqda...
+    </div>
+  ),
+});
 
 export default function RegisterPage() {
   const [role, setRole] = useState<'CUSTOMER' | 'SELLER'>('CUSTOMER');
@@ -20,18 +30,43 @@ export default function RegisterPage() {
   const [city, setCity] = useState(ANDIJAN_REGION_NAME);
   const [district, setDistrict] = useState('Andijon shahri');
   const [address, setAddress] = useState('');
+  const [lat, setLat] = useState(40.7825);
+  const [lng, setLng] = useState(72.3442);
+  const [districtCode, setDistrictCode] = useState<number | undefined>(undefined);
+  const [mahallaId, setMahallaId] = useState<string | undefined>(undefined);
+  const [mahallaName, setMahallaName] = useState<string | undefined>(undefined);
+  const [isValidLaunchZone, setIsValidLaunchZone] = useState<boolean>(true);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('role')?.toLowerCase() === 'seller') {
+        setRole('SELLER');
+      }
+    }
+  }, []);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const { register } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    if (role === 'SELLER' && !isValidLaunchZone) {
+      setError(
+        language === 'ru'
+          ? 'Регистрация заведений возможна только в зоне запуска (Андижан)'
+          : "Muassasalarni ro'yxatdan o'tkazish faqat ishga tushirish hududida (Andijon) mumkin"
+      );
+      setLoading(false);
+      return;
+    }
 
     const payload: any = {
       name,
@@ -47,6 +82,11 @@ export default function RegisterPage() {
       payload.city = city;
       payload.district = district;
       payload.address = address;
+      payload.latitude = lat;
+      payload.longitude = lng;
+      payload.districtCode = districtCode;
+      payload.mahallaId = mahallaId;
+      payload.mahallaName = mahallaName;
     }
 
     const res = await register(payload);
@@ -236,12 +276,36 @@ export default function RegisterPage() {
                 className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
               />
             </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#C9452A]" />
+                <span>
+                  {language === 'ru'
+                    ? 'Точка заведения на карте (автоопределение района и махалли)'
+                    : 'Xaritada muassasa nuqtasi (tuman va mahallani aniqlash)'}
+                </span>
+              </label>
+              <LocationPickerMap
+                initialLat={lat}
+                initialLng={lng}
+                onLocationChange={(loc) => {
+                  setLat(loc.lat);
+                  setLng(loc.lng);
+                  setIsValidLaunchZone(loc.isValidLaunchZone);
+                  if (loc.districtName) setDistrict(loc.districtName);
+                  if (loc.districtCode) setDistrictCode(loc.districtCode);
+                  if (loc.mahallaName) setMahallaName(loc.mahallaName);
+                  if (loc.mahallaSoato) setMahallaId(loc.mahallaSoato);
+                }}
+              />
+            </div>
           </div>
         )}
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || (role === 'SELLER' && !isValidLaunchZone)}
           className="btn-accent w-full py-3 rounded-2xl text-xs font-black shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {loading ? <span>{t.authSigningUp}</span> : <span>{t.authSignUpBtn}</span>}

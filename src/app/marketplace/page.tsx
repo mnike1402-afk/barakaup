@@ -83,11 +83,12 @@ export default function MarketplacePage() {
     { key: 'Groceries', label: t.catGroceries || 'Groceries' },
   ];
 
-  const fetchListings = async () => {
+  const fetchListings = async (overrideSearch?: string) => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (search) params.set('q', search);
+      const currentQuery = overrideSearch !== undefined ? overrideSearch : search;
+      if (currentQuery) params.set('q', currentQuery);
       if (category && category !== 'All' && category !== 'Favorites') params.set('category', category);
       if (city && city !== 'All') params.set('city', city);
       if (district && district !== 'All Districts') params.set('district', district);
@@ -111,9 +112,18 @@ export default function MarketplacePage() {
   };
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('skeleton') === '1') {
-      setLoading(true);
-      return;
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('skeleton') === '1') {
+        setLoading(true);
+        return;
+      }
+      const initialQ = urlParams.get('q');
+      if (initialQ && initialQ !== search) {
+        setSearch(initialQ);
+        fetchListings(initialQ);
+        return;
+      }
     }
     fetchListings();
   }, [category, city, district, minDiscount, sort, page]);

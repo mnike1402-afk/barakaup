@@ -25,6 +25,11 @@ const screens = [
   { name: 'state_empty.png', url: 'http://localhost:3000/marketplace?q=xyznonexistent', width: 1280, height: 800 },
   { name: 'state_error.png', url: 'http://localhost:3000/listing/invalid-id', width: 1280, height: 800 },
   { name: 'state_skeleton.png', url: 'http://localhost:3000/marketplace?skeleton=1', width: 1280, height: 800 },
+
+  // Epic 2: Maps
+  { name: 'map_clusters.png', url: 'http://localhost:3000/map', width: 1280, height: 800 },
+  { name: 'map_location_picker.png', url: 'http://localhost:3000/register?role=seller', width: 1280, height: 950 },
+  { name: 'admin_heatmap.png', url: 'http://localhost:3000/admin?tab=heatmap', width: 1280, height: 800 },
 ];
 
 console.log(`📸 Capturing ${screens.length} UI verification screenshots...`);

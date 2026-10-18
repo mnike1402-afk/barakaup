@@ -1,279 +1,601 @@
 'use client';
 
-import React, { useState } from 'react';
-import { MapPin, Navigation, Star, Clock, Store, ChevronRight, Phone } from 'lucide-react';
-import { formatUZS } from '@/lib/pricing';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import {
+  MapPin,
+  Navigation,
+  Search,
+  Filter,
+  Store,
+  Phone,
+  Clock,
+  ChevronRight,
+  TrendingDown,
+  Compass,
+  AlertCircle,
+  RefreshCw,
+  Layers,
+} from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
-export interface StorePin {
+export interface VenueItem {
   id: string;
-  name: string;
+  businessName: string;
   category: string;
-  district: string;
   city: string;
+  district: string;
   address: string;
   phone: string;
-  rating: number;
-  reviewsCount: number;
-  distance: string;
-  dealsCount: number;
-  topDeal: {
-    title: string;
-    discount: number;
-    price: number;
-    originalPrice: number;
-  };
-  coords: { x: number; y: number }; // Percentage position on map
+  bannerImage?: string;
+  latitude: number;
+  longitude: number;
+  distance_meters: number;
+  totalSurplusQuantity: number;
+  activeListingsCount: number;
+  availabilityStatus: 'HIGH' | 'LOW' | 'SOLD_OUT';
+  badgeColor: string;
 }
 
-const ANDIJAN_STORES: StorePin[] = [
-  {
-    id: 'store-1',
-    name: 'Andijon Tandir Nonvoyxonasi',
-    category: 'Non va pishiriq',
-    district: 'Andijon shahri',
-    city: 'Andijon',
-    address: 'Bobur shoh ko‘chasi 12, Birlik MFY',
-    phone: '+998 74 223 45 67',
-    rating: 4.9,
-    reviewsCount: 342,
-    distance: '0.4 km',
-    dealsCount: 3,
-    topDeal: {
-      title: 'Katta Patir & Shirin Kulcha To‘plami',
-      discount: 50,
-      price: 15000,
-      originalPrice: 30000,
-    },
-    coords: { x: 50, y: 46 },
-  },
-  {
-    id: 'store-2',
-    name: 'Bobur Osh Markazi',
-    category: 'Tayyor ovqat',
-    district: 'Andijon shahri',
-    city: 'Andijon',
-    address: 'Alisher Navoiy shox ko‘chasi 45, Navro‘z MFY',
-    phone: '+998 90 525 11 22',
-    rating: 4.9,
-    reviewsCount: 520,
-    distance: '0.8 km',
-    dealsCount: 2,
-    topDeal: {
-      title: 'Devzira Choyxona Oshi (2 porsiya)',
-      discount: 40,
-      price: 38000,
-      originalPrice: 65000,
-    },
-    coords: { x: 54, y: 52 },
-  },
-  {
-    id: 'store-3',
-    name: 'Vodiy Shirinliklari Qandolatchilik',
-    category: 'Kofe & Nonvoyxona',
-    district: 'Andijon shahri',
-    city: 'Andijon',
-    address: 'Fitrat ko‘chasi 8, Yangi turmush MFY',
-    phone: '+998 91 611 33 44',
-    rating: 4.8,
-    reviewsCount: 198,
-    distance: '1.2 km',
-    dealsCount: 4,
-    topDeal: {
-      title: 'Kechki Shirinliklar Surprise Box',
-      discount: 45,
-      price: 25000,
-      originalPrice: 45000,
-    },
-    coords: { x: 44, y: 40 },
-  },
-  {
-    id: 'store-4',
-    name: 'Asaka Choyxonasi & Somsa',
-    category: 'Tayyor ovqat',
-    district: 'Asaka tumani',
-    city: 'Andijon',
-    address: 'Asaka markazi 14, Xumo MFY',
-    phone: '+998 93 444 88 99',
-    rating: 4.7,
-    reviewsCount: 275,
-    distance: '3.5 km',
-    dealsCount: 2,
-    topDeal: {
-      title: 'Asaka Varaqi Somsasi (5 dona)',
-      discount: 50,
-      price: 22500,
-      originalPrice: 45000,
-    },
-    coords: { x: 30, y: 68 },
-  },
-  {
-    id: 'store-5',
-    name: 'Shahrixon Baraka Dehqon Bozori',
-    category: 'Meva-sabzavot & Sut',
-    district: 'Shahrixon tumani',
-    city: 'Andijon',
-    address: 'Mustaqillik shox ko‘chasi 22, Baxor MFY',
-    phone: '+998 74 342 10 20',
-    rating: 4.8,
-    reviewsCount: 310,
-    distance: '4.2 km',
-    dealsCount: 5,
-    topDeal: {
-      title: 'Yangi Sarxil Meva va Sabzavot Xaltasi (4 kg)',
-      discount: 50,
-      price: 28000,
-      originalPrice: 56000,
-    },
-    coords: { x: 22, y: 35 },
-  },
-];
+const ANDIJAN_CENTER: [number, number] = [72.3442, 40.7825]; // [lng, lat]
+const MAP_STYLE =
+  process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/bright';
 
 export default function StoreMap() {
-  const [selectedStore, setSelectedStore] = useState<StorePin>(ANDIJAN_STORES[0]);
-  const [search, setSearch] = useState('');
+  const mapContainer = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+
   const { t, language } = useLanguage();
 
-  const getCategoryLabel = (cat: string) => {
-    if (cat.includes('Non') || cat.toLowerCase().includes('bakery')) {
-      return language === 'ru' ? 'Хлеб и выпечка' : language === 'uz' ? 'Non va pishiriq' : 'Bakery';
+  const [venues, setVenues] = useState<VenueItem[]>([]);
+  const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoError, setGeoError] = useState<string | null>(null);
+
+  // Filters
+  const [selectedDistrict, setSelectedDistrict] = useState<string>('All');
+  const [selectedMahalla, setSelectedMahalla] = useState<string>('All');
+  const [selectedRadius, setSelectedRadius] = useState<number>(10000); // 10km default
+  const [searchQuery, setSearchQuery] = useState('');
+  const [districtsList, setDistrictsList] = useState<Array<{ code: number; name: string }>>([]);
+  const [mahallasList, setMahallasList] = useState<Array<{ id: string; name: string }>>([]);
+
+  // Load districts list for filter dropdown
+  useEffect(() => {
+    fetch('/api/geo/districts')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.districts) setDistrictsList(data.districts);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load mahallas list when district changes
+  useEffect(() => {
+    if (!selectedDistrict || selectedDistrict === 'All') {
+      setMahallasList([]);
+      setSelectedMahalla('All');
+      return;
     }
-    if (cat.includes('Kofe') || cat.toLowerCase().includes('cafe')) {
-      return language === 'ru' ? 'Кафе и десерты' : language === 'uz' ? 'Kofe va pishiriq' : 'Cafe & Pastry';
+    const dist = districtsList.find((d) => d.name === selectedDistrict);
+    if (dist) {
+      fetch(`/api/geo/mahallas?districtCode=${dist.code}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.mahallas) setMahallasList(data.mahallas);
+        })
+        .catch(() => {});
     }
-    if (cat.includes('Tayyor') || cat.toLowerCase().includes('meal')) {
-      return language === 'ru' ? 'Готовые блюда' : language === 'uz' ? 'Tayyor ovqat' : 'Prepared Meals';
+  }, [selectedDistrict, districtsList]);
+
+  // Fetch venues
+  const fetchVenues = useCallback(async () => {
+    setLoading(true);
+    try {
+      let url = '/api/geo/venues?';
+      if (userLocation) {
+        url += `lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${selectedRadius}&`;
+      }
+      if (selectedDistrict && selectedDistrict !== 'All') {
+        url += `district=${encodeURIComponent(selectedDistrict)}&`;
+      }
+      if (selectedMahalla && selectedMahalla !== 'All') {
+        url += `mahalla=${encodeURIComponent(selectedMahalla)}&`;
+      }
+
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        setVenues(data.venues || []);
+      }
+    } catch (err) {
+      console.error('Failed to load venues for map:', err);
+    } finally {
+      setLoading(false);
     }
-    if (cat.includes('Meva') || cat.toLowerCase().includes('grocery')) {
-      return language === 'ru' ? 'Овощи и фрукты' : language === 'uz' ? 'Meva-sabzavot' : 'Fruits & Veggies';
+  }, [userLocation, selectedRadius, selectedDistrict, selectedMahalla]);
+
+  useEffect(() => {
+    fetchVenues();
+  }, [fetchVenues]);
+
+  // Initialize MapLibre
+  useEffect(() => {
+    if (!mapContainer.current || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: mapContainer.current,
+      style: MAP_STYLE,
+      center: ANDIJAN_CENTER,
+      zoom: 12.5,
+      attributionControl: true,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
+    mapRef.current = map;
+
+    map.on('load', () => {
+      // 1. Venues Clustered GeoJSON Source
+      map.addSource('venues', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 50,
+      });
+
+      // Cluster circle layer
+      map.addLayer({
+        id: 'clusters',
+        type: 'circle',
+        source: 'venues',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': [
+            'step',
+            ['get', 'point_count'],
+            '#1E3A2F', // Default emerald
+            5,
+            '#0F766E',
+            10,
+            '#C9452A', // Accent red for large clusters
+          ],
+          'circle-radius': ['step', ['get', 'point_count'], 18, 5, 24, 10, 30],
+          'circle-stroke-width': 3,
+          'circle-stroke-color': '#FFFFFF',
+        },
+      });
+
+      // Cluster count label
+      map.addLayer({
+        id: 'cluster-count',
+        type: 'symbol',
+        source: 'venues',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': '{point_count_abbreviated}',
+          'text-font': ['Open Sans Bold'],
+          'text-size': 12,
+        },
+        paint: {
+          'text-color': '#FFFFFF',
+        },
+      });
+
+      // Individual venue pins with availability color badge
+      map.addLayer({
+        id: 'unclustered-point',
+        type: 'circle',
+        source: 'venues',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': ['get', 'badgeColor'],
+          'circle-radius': 8,
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#FFFFFF',
+        },
+      });
+
+      // Click to zoom on cluster
+      map.on('click', 'clusters', async (e) => {
+        const features = map.queryRenderedFeatures(e.point, { layers: ['clusters'] });
+        const clusterId = features[0].properties.cluster_id;
+        const source = map.getSource('venues') as maplibregl.GeoJSONSource;
+        const zoom = await source.getClusterExpansionZoom(clusterId);
+        const coords = (features[0].geometry as any).coordinates;
+        map.easeTo({ center: coords, zoom: zoom });
+      });
+
+      // Click on individual venue pin
+      map.on('click', 'unclustered-point', (e) => {
+        if (!e.features || !e.features[0]) return;
+        const feature = e.features[0];
+        const props = feature.properties;
+        const coords = (feature.geometry as any).coordinates.slice();
+
+        setSelectedVenueId(props.id);
+
+        const statusLabel =
+          props.availabilityStatus === 'HIGH'
+            ? language === 'ru' ? 'Много порций' : 'Ko‘p qoldiq'
+            : props.availabilityStatus === 'LOW'
+            ? language === 'ru' ? 'Мало порций' : 'Kam qoldi'
+            : language === 'ru' ? 'Распродано' : 'Tugagan';
+
+        const popupHtml = `
+          <div style="padding: 10px; font-family: sans-serif; font-size: 12px; color: #1c1917; max-width: 220px;">
+            <div style="font-weight: 800; font-size: 14px; margin-bottom: 4px; color: #1E3A2F;">${props.businessName}</div>
+            <div style="color: #78716c; font-size: 11px; margin-bottom: 6px;">${props.category} • ${props.address}</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
+              <span style="background: ${props.badgeColor}; color: white; padding: 2px 8px; border-radius: 12px; font-weight: bold; font-size: 10px;">
+                ${statusLabel} (${props.totalSurplusQuantity})
+              </span>
+              <a href="/marketplace?q=${encodeURIComponent(props.businessName)}" style="color: #C9452A; font-weight: bold; text-decoration: none;">
+                ${language === 'ru' ? 'Меню ➔' : 'Takliflar ➔'}
+              </a>
+            </div>
+          </div>
+        `;
+
+        new maplibregl.Popup({ offset: 12 }).setLngLat(coords).setHTML(popupHtml).addTo(map);
+      });
+
+      map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''));
+      map.on('mouseenter', 'unclustered-point', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'unclustered-point', () => (map.getCanvas().style.cursor = ''));
+
+      // 2. Dynamic PostGIS BBox Mahalla boundaries layer
+      map.addSource('mahallas-bbox', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+
+      map.addLayer({
+        id: 'mahallas-bbox-line',
+        type: 'line',
+        source: 'mahallas-bbox',
+        paint: {
+          'line-color': '#1E3A2F',
+          'line-width': 1,
+          'line-opacity': 0.35,
+          'line-dasharray': [2, 2],
+        },
+      });
+
+      // Update BBox mahallas when map moves
+      const updateBBoxMahallas = async () => {
+        if (!mapRef.current) return;
+        const bounds = mapRef.current.getBounds();
+        const bbox = [
+          bounds.getWest().toFixed(4),
+          bounds.getSouth().toFixed(4),
+          bounds.getEast().toFixed(4),
+          bounds.getNorth().toFixed(4),
+        ].join(',');
+
+        try {
+          const res = await fetch(`/api/geo/mahallas?bbox=${bbox}`);
+          if (res.ok) {
+            const geo = await res.json();
+            const src = mapRef.current.getSource('mahallas-bbox') as maplibregl.GeoJSONSource;
+            if (src) src.setData(geo);
+          }
+        } catch {}
+      };
+
+      map.on('moveend', updateBBoxMahallas);
+      updateBBoxMahallas();
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [language]);
+
+  // Update map source when venues change
+  useEffect(() => {
+    if (!mapRef.current) return;
+    const map = mapRef.current;
+    if (!map.isStyleLoaded()) return;
+
+    const source = map.getSource('venues') as maplibregl.GeoJSONSource;
+    if (!source) return;
+
+    const featureCollection = {
+      type: 'FeatureCollection',
+      features: venues
+        .filter((v) => v.latitude && v.longitude)
+        .map((v) => ({
+          type: 'Feature',
+          id: v.id,
+          geometry: {
+            type: 'Point',
+            coordinates: [v.longitude, v.latitude],
+          },
+          properties: {
+            id: v.id,
+            businessName: v.businessName,
+            category: v.category,
+            address: v.address,
+            phone: v.phone,
+            distance_meters: v.distance_meters,
+            totalSurplusQuantity: v.totalSurplusQuantity,
+            activeListingsCount: v.activeListingsCount,
+            availabilityStatus: v.availabilityStatus,
+            badgeColor: v.badgeColor,
+          },
+        })),
+    };
+
+    source.setData(featureCollection as any);
+  }, [venues]);
+
+  // Handle fly-to venue from list
+  const handleSelectVenue = (venue: VenueItem) => {
+    setSelectedVenueId(venue.id);
+    if (mapRef.current && venue.longitude && venue.latitude) {
+      mapRef.current.flyTo({
+        center: [venue.longitude, venue.latitude],
+        zoom: 15,
+        essential: true,
+      });
     }
-    return language === 'ru' ? 'Супермаркет' : language === 'uz' ? 'Supermarket' : 'Supermarket';
   };
 
-  const filteredStores = ANDIJAN_STORES.filter(
+  // Browser Geolocation with graceful fallback
+  const requestUserLocation = () => {
+    setGeoError(null);
+    if (!navigator.geolocation) {
+      setGeoError(
+        language === 'ru'
+          ? 'Геолокация не поддерживается вашим браузером. Пожалуйста, выберите район вручную.'
+          : 'Brauzeringizda geolokatsiya qo‘llab-quvvatlanmaydi. Tuman bo‘yicha tanlang.'
+      );
+      return;
+    }
 
-    (s) =>
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.district.toLowerCase().includes(search.toLowerCase())
-  );
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setUserLocation({ lat: latitude, lng: longitude });
+
+        if (mapRef.current) {
+          mapRef.current.flyTo({
+            center: [longitude, latitude],
+            zoom: 14,
+            essential: true,
+          });
+
+          // Add or move user marker
+          if (userMarkerRef.current) {
+            userMarkerRef.current.setLngLat([longitude, latitude]);
+          } else {
+            const el = document.createElement('div');
+            el.className = 'w-4 h-4 rounded-full bg-blue-600 ring-4 ring-blue-300 animate-pulse';
+            userMarkerRef.current = new maplibregl.Marker({ element: el })
+              .setLngLat([longitude, latitude])
+              .addTo(mapRef.current);
+          }
+        }
+      },
+      (err) => {
+        console.warn('Geolocation denied or unavailable:', err.message);
+        setGeoError(
+          language === 'ru'
+            ? 'Доступ к геолокации запрещён. Пожалуйста, используйте фильтр по районам ниже.'
+            : 'Geolokatsiyaga ruxsat berilmadi. Iltimos, tumanlar filtridan foydalaning.'
+        );
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
+  const filteredVenues = venues.filter((v) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      v.businessName.toLowerCase().includes(q) ||
+      v.category.toLowerCase().includes(q) ||
+      v.address.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-4">
-      {/* Search Input Bar above map */}
-      <div className="relative">
-        <MapPin className="w-4 h-4 text-emerald-400 absolute left-4 top-3.5" />
-        <input
-          type="text"
-          placeholder={t.heroSearchPlaceholder}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 bg-[#0E1811] border border-emerald-500/25 rounded-2xl text-xs text-white placeholder-stone-400 focus:outline-hidden focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50"
-        />
-      </div>
+      {/* Geolocation Notice / Error Banner */}
+      {geoError && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3.5 text-xs flex items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>{geoError}</span>
+          </div>
+          <button
+            onClick={() => setGeoError(null)}
+            className="text-amber-800 font-bold hover:underline shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
-      {/* Stylized Visual Map Board */}
-      <div className="relative h-[440px] sm:h-[500px] rounded-3xl overflow-hidden border border-emerald-500/30 shadow-2xl bg-[#09120B]">
-        {/* Abstract road grid overlay */}
-        <div className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(#22c55e_1px,transparent_1px)] [background-size:24px_24px]" />
-        
-        {/* Stylized city avenues */}
-        <div className="absolute top-1/2 left-0 w-full h-1 bg-emerald-500/15 -translate-y-1/2" />
-        <div className="absolute top-0 left-1/2 h-full w-1 bg-emerald-500/15 -translate-x-1/2" />
-        <div className="absolute top-1/4 left-0 w-full h-0.5 bg-emerald-500/10 rotate-12" />
-        <div className="absolute top-0 left-1/3 h-full w-0.5 bg-emerald-500/10 -rotate-12" />
+      {/* Map Control Bar */}
+      <div className="bg-white rounded-3xl p-4 border border-[#E8E3D9] shadow-xs flex flex-wrap items-center justify-between gap-3 text-stone-900">
+        <div className="flex items-center gap-2 flex-1 min-w-[240px]">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              placeholder={language === 'ru' ? 'Поиск заведения или блюда...' : 'Do‘kon yoki taom qidirish...'}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-stone-50 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
+            />
+          </div>
 
-        {/* Center compass / current location pulse */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full bg-emerald-500/20 animate-ping" />
-          <div className="absolute w-3 h-3 rounded-full bg-emerald-400 ring-4 ring-emerald-500/40" />
+          <button
+            onClick={requestUserLocation}
+            className="btn-accent px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs shrink-0"
+            title="Geolokatsiyani aniqlash"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {language === 'ru' ? 'Рядом со мной' : 'Yaqinimda'}
+            </span>
+          </button>
         </div>
 
-        {/* Map Pins */}
-        {filteredStores.map((store) => {
-          const isSelected = selectedStore.id === store.id;
-          return (
-            <button
-              key={store.id}
-              onClick={() => setSelectedStore(store)}
-              style={{ left: `${store.coords.x}%`, top: `${store.coords.y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 group transition-transform ${
-                isSelected ? 'scale-125 z-30' : 'hover:scale-110 z-20'
-              }`}
+        {/* Filters */}
+        <div className="flex items-center gap-2 text-xs">
+          {/* District Selector */}
+          <select
+            value={selectedDistrict}
+            onChange={(e) => setSelectedDistrict(e.target.value)}
+            className="p-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-800"
+          >
+            <option value="All">{language === 'ru' ? 'Все районы' : 'Barcha tumanlar'}</option>
+            {districtsList.map((d) => (
+              <option key={d.code} value={d.name}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Mahalla Selector */}
+          {mahallasList.length > 0 && (
+            <select
+              value={selectedMahalla}
+              onChange={(e) => setSelectedMahalla(e.target.value)}
+              className="p-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-800 max-w-[160px]"
             >
-              <div
-                className={`p-2 rounded-2xl flex items-center gap-1.5 shadow-xl border backdrop-blur-md transition-all ${
-                  isSelected
-                    ? 'bg-emerald-500 text-stone-950 font-black border-white shadow-[0_0_20px_rgba(34,197,94,0.6)]'
-                    : 'bg-[#0E1811]/90 text-white font-bold border-emerald-500/40 hover:border-emerald-400'
-                }`}
-              >
-                <Store className="w-3.5 h-3.5 shrink-0" />
-                <span className="text-[11px] whitespace-nowrap tracking-tight">
-                  {store.name.split(' ')[0]}
-                </span>
-                <span
-                  className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
-                    isSelected ? 'bg-black text-emerald-300' : 'bg-emerald-500 text-stone-950'
+              <option value="All">{language === 'ru' ? 'Все махалли' : 'Barcha mahallalar'}</option>
+              {mahallasList.map((m) => (
+                <option key={m.id} value={m.name}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Radius Selector */}
+          {userLocation && (
+            <select
+              value={selectedRadius}
+              onChange={(e) => setSelectedRadius(Number(e.target.value))}
+              className="p-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-800"
+            >
+              <option value={1000}>1 km</option>
+              <option value={2500}>2.5 km</option>
+              <option value={5000}>5 km</option>
+              <option value={10000}>10 km</option>
+            </select>
+          )}
+
+          <div className="hidden md:flex items-center gap-3 pl-2 border-l border-stone-200 text-[11px] font-bold text-stone-600">
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
+              {language === 'ru' ? 'Много' : 'Ko‘p'}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
+              {language === 'ru' ? 'Мало' : 'Kam'}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>
+              {language === 'ru' ? 'Нет' : 'Tugagan'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Map + Synchronized Sidebar Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Synchronized Venue Cards List */}
+        <div className="order-2 lg:order-1 space-y-3 max-h-[560px] overflow-y-auto pr-1">
+          <div className="flex items-center justify-between text-xs font-bold text-stone-600 px-1">
+            <span>
+              {language === 'ru' ? 'Заведения-партнёры' : 'Hamkor oshxona va do‘konlar'} ({filteredVenues.length})
+            </span>
+            <span className="text-[10px] text-stone-400">MapLibre + OpenFreeMap</span>
+          </div>
+
+          {loading ? (
+            <div className="p-8 text-center text-xs text-stone-500">
+              <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#1E3A2F]" />
+              {language === 'ru' ? 'Загрузка заведений...' : 'Do‘konlar yuklanmoqda...'}
+            </div>
+          ) : filteredVenues.length === 0 ? (
+            <div className="p-8 text-center bg-white rounded-3xl border border-stone-200 text-xs text-stone-500 space-y-2">
+              <Store className="w-8 h-8 mx-auto text-stone-300" />
+              <div>{language === 'ru' ? 'В этом районе нет активных заведений' : 'Bu hududda do‘konlar topilmadi'}</div>
+            </div>
+          ) : (
+            filteredVenues.map((v) => {
+              const isSelected = selectedVenueId === v.id;
+              return (
+                <div
+                  key={v.id}
+                  onClick={() => handleSelectVenue(v)}
+                  className={`p-4 rounded-3xl border transition-all cursor-pointer bg-white ${
+                    isSelected
+                      ? 'border-[#1E3A2F] ring-2 ring-[#1E3A2F]/20 shadow-md bg-stone-50'
+                      : 'border-[#E8E3D9] hover:border-stone-400 shadow-xs'
                   }`}
                 >
-                  -{store.topDeal.discount}%
-                </span>
-              </div>
-            </button>
-          );
-        })}
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-black text-[#1E3A2F]">{v.businessName}</div>
+                      <div className="text-[11px] text-stone-500 mt-0.5">{v.category} • {v.district}</div>
+                    </div>
+                    <span
+                      style={{ backgroundColor: v.badgeColor }}
+                      className="text-[10px] text-white font-bold px-2 py-0.5 rounded-full shrink-0"
+                    >
+                      {v.totalSurplusQuantity} {language === 'ru' ? 'остатков' : 'qoldiq'}
+                    </span>
+                  </div>
 
-        {/* Floating Selected Store Card at Bottom of Map */}
-        <div className="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-md bg-[#0E1811]/95 backdrop-blur-md border border-emerald-500/35 rounded-3xl p-4 shadow-2xl z-30 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black text-emerald-400 uppercase tracking-wider bg-emerald-950/80 px-2 py-0.5 rounded-md">
-                  {getCategoryLabel(selectedStore.category)}
-                </span>
-                <span className="text-xs text-stone-400 flex items-center gap-1">
-                  <Navigation className="w-3 h-3 text-emerald-400" />
-                  {selectedStore.distance}
-                </span>
-              </div>
-              <h3 className="font-extrabold text-white text-base mt-1">
-                {selectedStore.name}
-              </h3>
-              <p className="text-xs text-stone-400">
-                {selectedStore.address}, {selectedStore.district}
-              </p>
-            </div>
+                  <div className="mt-2 text-[11px] text-stone-600 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <span className="truncate">{v.address}</span>
+                  </div>
 
-            <div className="flex items-center gap-1 bg-amber-400/20 text-amber-300 text-xs font-black px-2 py-1 rounded-xl">
-              <Star className="w-3.5 h-3.5 fill-amber-300" />
-              <span>{selectedStore.rating}</span>
-            </div>
-          </div>
+                  {v.distance_meters > 0 && (
+                    <div className="mt-1 text-[10px] text-stone-400 font-bold">
+                      {v.distance_meters} m {language === 'ru' ? 'от вас' : 'masofada'}
+                    </div>
+                  )}
 
-          {/* Top Deal preview */}
-          <div className="p-2.5 rounded-2xl bg-black/40 border border-emerald-500/20 flex items-center justify-between text-xs">
-            <div>
-              <div className="font-bold text-stone-200 line-clamp-1">
-                {selectedStore.topDeal.title}
-              </div>
-              <div className="flex items-baseline gap-2 mt-0.5">
-                <span className="text-[11px] text-stone-500 line-through">
-                  {formatUZS(selectedStore.topDeal.originalPrice)}
-                </span>
-                <span className="text-emerald-400 font-black">
-                  {formatUZS(selectedStore.topDeal.price)}
-                </span>
-              </div>
-            </div>
+                  <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between">
+                    <a
+                      href={`/marketplace?q=${encodeURIComponent(v.businessName)}`}
+                      className="text-xs font-bold text-[#C9452A] hover:underline flex items-center gap-0.5"
+                    >
+                      <span>{language === 'ru' ? 'Смотреть скидки' : 'Takliflarni ko‘rish'}</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </a>
 
-            <a
-              href="/marketplace"
-              className="bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-black text-xs px-3 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1 whitespace-nowrap"
-            >
-              <span>{t.cardViewDeals}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
+                    <a
+                      href={`tel:${v.phone}`}
+                      className="text-stone-400 hover:text-stone-700 p-1"
+                      title={v.phone}
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* MapLibre WebGL Viewport */}
+        <div className="order-1 lg:order-2 lg:col-span-2 relative min-h-[420px] lg:min-h-[560px] rounded-3xl overflow-hidden border border-[#E8E3D9] shadow-sm bg-stone-100">
+          <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
         </div>
       </div>
     </div>

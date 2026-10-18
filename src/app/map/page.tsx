@@ -15,7 +15,7 @@ export default function MapPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs font-bold mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Toshkent, O&apos;zbekiston</span>
+            <span>Andijon, O‘zbekiston</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             {t.mapTitle}

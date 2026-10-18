@@ -25,6 +25,9 @@ const filesToCopy = [
   'state_empty.png',
   'state_error.png',
   'state_offline.png',
+  'map_clusters.png',
+  'map_location_picker.png',
+  'admin_heatmap.png',
 ];
 
 console.log('Copying screenshots to ' + destDir);

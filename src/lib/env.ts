@@ -43,6 +43,15 @@ const envSchema = z.object({
   QR_HMAC_SECRET: z.string().min(32, 'QR_HMAC_SECRET must be at least 32 characters').optional(),
   CRON_SECRET: z.string().optional(),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  // Infrastructure drivers (Vercel & VPS)
+  UPSTASH_REDIS_REST_URL: z.string().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
+  REDIS_URL: z.string().optional(),
+  BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  STORAGE_DRIVER: z.enum(['local', 'vercel-blob', 's3']).default('local'),
+  DEMO_MODE: z.string().optional(),
+  VERCEL: z.string().optional(),
+  VERCEL_ENV: z.string().optional(),
 });
 
 const defaultInsecureSecrets = [
@@ -69,6 +78,23 @@ export function getValidatedEnv() {
   ) {
     throw new Error(
       'FATAL: Insecure default JWT_SECRET detected in production environment! Set a strong random secret (min 32 chars).'
+    );
+  }
+
+  // Rate limiting driver check: Redis is required for production (cannot start without it)
+  // Allowed to fallback to memory only for demo/preview mode (DEMO_MODE=true or VERCEL_ENV=preview)
+  const isRedisConfigured = Boolean(
+    (parsed.data.UPSTASH_REDIS_REST_URL && parsed.data.UPSTASH_REDIS_REST_TOKEN) ||
+      parsed.data.REDIS_URL
+  );
+  const isDemoOrPreview =
+    parsed.data.DEMO_MODE === 'true' ||
+    parsed.data.VERCEL_ENV === 'preview' ||
+    parsed.data.NODE_ENV !== 'production';
+
+  if (parsed.data.NODE_ENV === 'production' && !isRedisConfigured && !isDemoOrPreview) {
+    throw new Error(
+      'FATAL: Redis (Upstash) is required for rate limiting in production to prevent distributed abuse across serverless instances. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, or set DEMO_MODE=true for staging/demo.'
     );
   }
 

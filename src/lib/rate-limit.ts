@@ -1,4 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from './logger';
+import { Redis } from '@upstash/redis';
+
+export type RateLimitDriver = 'redis' | 'memory-demo';
+
+let warnedMemoryDemo = false;
+let redisClient: Redis | null = null;
+
+export function getRateLimitStatus(): RateLimitDriver {
+  const hasUpstash = Boolean(
+    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+  );
+  const hasRedisUrl = Boolean(process.env.REDIS_URL);
+  if (hasUpstash || hasRedisUrl) {
+    return 'redis';
+  }
+
+  if (!warnedMemoryDemo) {
+    logger.warn(
+      '⚠️ [RATE LIMIT WARNING] Running in memory-demo mode. Rate limiting is stored in local process memory and is NOT distributed across serverless instances.'
+    );
+    warnedMemoryDemo = true;
+  }
+  return 'memory-demo';
+}
+
+function getRedisClient(): Redis | null {
+  if (redisClient) return redisClient;
+  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+    redisClient = new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    });
+    return redisClient;
+  }
+  return null;
+}
 
 interface RateLimitRecord {
   timestamps: number[];
@@ -35,10 +72,52 @@ export interface RateLimitResult {
   resetMs: number;
 }
 
+export async function checkRateLimitAsync(
+  key: string,
+  options: RateLimitOptions
+): Promise<RateLimitResult> {
+  const redis = getRedisClient();
+  const { windowMs, max, identifierPrefix = 'rl' } = options;
+  const storageKey = `barakaup:${identifierPrefix}:${key}`;
+
+  if (redis) {
+    try {
+      const windowSec = Math.ceil(windowMs / 1000);
+      const count = await redis.incr(storageKey);
+      if (count === 1) {
+        await redis.expire(storageKey, windowSec);
+      }
+      const ttl = await redis.ttl(storageKey);
+      const resetMs = ttl > 0 ? ttl * 1000 : windowMs;
+
+      if (count > max) {
+        return {
+          success: false,
+          limit: max,
+          remaining: 0,
+          resetMs,
+        };
+      }
+
+      return {
+        success: true,
+        limit: max,
+        remaining: Math.max(0, max - count),
+        resetMs,
+      };
+    } catch (err) {
+      logger.error('Redis rate limit check error, falling back to in-memory check', err);
+    }
+  }
+
+  return checkRateLimit(key, options);
+}
+
 export function checkRateLimit(
   key: string,
   options: RateLimitOptions
 ): RateLimitResult {
+  getRateLimitStatus();
   const now = Date.now();
   const { windowMs, max, identifierPrefix = 'rl' } = options;
   const storageKey = `${identifierPrefix}:${key}`;

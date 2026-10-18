@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { releaseExpiredCheckoutHolds } from '@/lib/cron-jobs';
 
 export async function GET(
   request: Request,
@@ -16,7 +17,7 @@ export async function GET(
 
     const { id } = await params;
 
-    const order = await prisma.order.findUnique({
+    let order = await prisma.order.findUnique({
       where: { id },
       include: {
         business: true,
@@ -32,6 +33,30 @@ export async function GET(
 
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    // Lazy hold expiration check on read
+    if (
+      (order.status === 'CREATED' || order.status === 'PENDING') &&
+      order.heldUntil &&
+      new Date(order.heldUntil) < new Date()
+    ) {
+      await releaseExpiredCheckoutHolds();
+      // Re-fetch updated order state
+      const refreshed = await prisma.order.findUnique({
+        where: { id },
+        include: {
+          business: true,
+          orderItems: {
+            include: {
+              listing: true,
+            },
+          },
+          paymentTransaction: true,
+          review: true,
+        },
+      });
+      if (refreshed) order = refreshed;
     }
 
     // Role-based access check

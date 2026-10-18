@@ -33,12 +33,22 @@ export async function GET(
       return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
     }
 
+    // Lazy expiration on read: if pickup window has ended, mark EXPIRED
+    if (listing.status === 'ACTIVE' && new Date(listing.pickupEnd) < new Date()) {
+      await prisma.listing.update({
+        where: { id: listing.id },
+        data: { status: 'EXPIRED' },
+      });
+      listing.status = 'EXPIRED';
+    }
+
     // Also get other active deals from this business
     const otherDeals = await prisma.listing.findMany({
       where: {
         businessId: listing.businessId,
         id: { not: listing.id },
         status: 'ACTIVE',
+        pickupEnd: { gt: new Date() },
       },
       take: 3,
     });

@@ -6,10 +6,16 @@ const CRON_SECRET = process.env.CRON_SECRET || 'barakaup-cron-secret-pilot-2026'
 
 export async function POST(request: Request) {
   const headerSecret = request.headers.get('x-cron-secret');
+  const authHeader = request.headers.get('authorization');
   const { searchParams } = new URL(request.url);
   const querySecret = searchParams.get('secret');
 
-  if (headerSecret !== CRON_SECRET && querySecret !== CRON_SECRET) {
+  const isAuthed =
+    headerSecret === CRON_SECRET ||
+    querySecret === CRON_SECRET ||
+    (authHeader && authHeader === `Bearer ${CRON_SECRET}`);
+
+  if (!isAuthed) {
     return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 });
   }
 

@@ -3,6 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 
+interface CachedHeatmap {
+  timestamp: number;
+  data: any;
+}
+const heatmapCache = new Map<string, CachedHeatmap>();
+const HEATMAP_CACHE_TTL_MS = 60 * 1000;
+
 export async function GET(request: Request) {
   try {
     // Admin role check (or dev inspection)
@@ -21,7 +28,18 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const districtCode = searchParams.get('districtCode');
+    const districtCode = searchParams.get('districtCode') || 'all';
+
+    // Check in-memory cache for heavy PostGIS aggregation
+    const cached = heatmapCache.get(districtCode);
+    if (cached && Date.now() - cached.timestamp < HEATMAP_CACHE_TTL_MS) {
+      return NextResponse.json(cached.data, {
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+          'X-Cache': 'HIT',
+        },
+      });
+    }
 
     // Aggregate spatial rescued food metrics per Mahalla
     const mahallasWithMetrics = await prisma.$queryRaw<any[]>`
@@ -73,13 +91,26 @@ export async function GET(request: Request) {
       })),
     };
 
-    return NextResponse.json({
+    const responsePayload = {
       metrics: {
         totalMahallas: mahallasWithMetrics.length,
         totalRescuedMeals: mahallasWithMetrics.reduce((acc, curr) => acc + curr.rescuedMeals, 0),
         totalRescuedKg: mahallasWithMetrics.reduce((acc, curr) => acc + curr.rescuedKg, 0),
       },
       heatmap: featureCollection,
+    };
+
+    // Store in memory cache
+    heatmapCache.set(districtCode, {
+      timestamp: Date.now(),
+      data: responsePayload,
+    });
+
+    return NextResponse.json(responsePayload, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+        'X-Cache': 'MISS',
+      },
     });
   } catch (err: unknown) {
     logger.error('Failed to generate admin heatmap', { error: err instanceof Error ? err.message : String(err) });

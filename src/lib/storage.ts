@@ -44,7 +44,6 @@ export class S3StorageProvider implements StorageProvider {
   private endpoint = process.env.S3_ENDPOINT;
 
   async save(buffer: Buffer, filename: string, mimeType: string): Promise<string> {
-    // In production with S3 configured, upload to AWS/R2 bucket
     logger.info('S3 upload placeholder', { filename, size: buffer.length, mimeType, bucket: this.bucket });
     return `${this.endpoint || 'https://storage.barakaup.uz'}/${this.bucket}/${filename}`;
   }
@@ -55,9 +54,46 @@ export class S3StorageProvider implements StorageProvider {
   }
 }
 
+/**
+ * Vercel Blob Storage Provider using official @vercel/blob SDK.
+ */
+export class VercelBlobStorageProvider implements StorageProvider {
+  async save(buffer: Buffer, filename: string, mimeType: string): Promise<string> {
+    const { put } = await import('@vercel/blob');
+    const blob = await put(filename, buffer, {
+      access: 'public',
+      contentType: mimeType,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+    return blob.url;
+  }
+
+  async delete(urlOrFilename: string): Promise<boolean> {
+    try {
+      const { del } = await import('@vercel/blob');
+      await del(urlOrFilename, { token: process.env.BLOB_READ_WRITE_TOKEN });
+      return true;
+    } catch (err) {
+      logger.warn('Failed deleting blob from Vercel Blob', { urlOrFilename, err });
+      return false;
+    }
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
+  if (
+    process.env.STORAGE_DRIVER === 'vercel-blob' ||
+    Boolean(process.env.VERCEL && process.env.BLOB_READ_WRITE_TOKEN)
+  ) {
+    return new VercelBlobStorageProvider();
+  }
   if (process.env.STORAGE_DRIVER === 's3' && process.env.S3_BUCKET) {
     return new S3StorageProvider();
+  }
+  if (process.env.VERCEL) {
+    logger.warn(
+      '⚠️ [STORAGE WARNING] Running on Vercel without BLOB_READ_WRITE_TOKEN. Local uploads will not persist.'
+    );
   }
   return new LocalStorageProvider();
 }

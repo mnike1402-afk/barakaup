@@ -45,3 +45,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# geo raw data & large datasets
+/data/raw/
+/data/processed/
+

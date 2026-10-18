@@ -1,0 +1,130 @@
+// Prisma Schema for BarakaUP - Food Surplus Marketplace for Uzbekistan
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String           @id @default(cuid())
+  email        String           @unique
+  name         String
+  phone        String?
+  role         String           @default("CUSTOMER") // "CUSTOMER" | "SELLER" | "ADMIN"
+  passwordHash String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  businessProfile BusinessProfile?
+  orders          Order[]
+  auditLogs       AuditLog[]
+}
+
+model BusinessProfile {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName String
+  category     String    // "Bakery", "Cafe", "Restaurant", "Supermarket", "Pastry"
+  city         String    // "Tashkent", "Samarkand", "Bukhara", etc.
+  district     String    // "Chilanzar", "Yunusabad", "Mirabad", "Mirzo Ulugbek", "Yakkasaray", etc.
+  address      String
+  phone        String
+  bio          String?
+  bannerImage  String?
+  isVerified   Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  listings Listing[]
+  orders   Order[]
+}
+
+model Listing {
+  id                 String          @id @default(cuid())
+  businessId         String
+  business           BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  title              String
+  description        String
+  listingType        String          @default("STANDARD") // "STANDARD" | "SURPRISE_BOX"
+  category           String          // "Bakery", "Meals", "Surprise Box", "Groceries", "Desserts", "Dairy"
+  originalPrice      Int             // Stored as integer minor units in UZS
+  discountPercentage Int             // 30 to 50
+  discountedPrice    Int             // Calculated server-side in UZS
+  quantity           Int             // Available stock
+  pickupStart        DateTime
+  pickupEnd          DateTime
+  expiryDate         DateTime
+  allergens          String?         // e.g. "Gluten, Dairy, Nuts"
+  dietaryTags        String?         // e.g. "Halal, Vegetarian"
+  imageUrl           String?
+  status             String          @default("ACTIVE") // "ACTIVE" | "SOLD_OUT" | "EXPIRED" | "INACTIVE" | "SUSPENDED"
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model Order {
+  id                 String          @id @default(cuid())
+  orderNumber        String          @unique // e.g. "BUP-2026-1001"
+  customerId         String
+  customer           User            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  businessId         String
+  business           BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  totalOriginal      Int             // In UZS
+  totalDiscounted    Int             // In UZS
+  status             String          @default("PENDING") // "PENDING" | "CONFIRMED" | "READY_FOR_PICKUP" | "COLLECTED" | "CANCELLED" | "EXPIRED"
+  pickupCode         String          @unique // e.g. "BUP-8K2"
+  pickupStart        DateTime
+  pickupEnd          DateTime
+  paymentMethod      String          @default("MOCK") // "MOCK" | "CLICK" | "PAYME"
+  paymentStatus      String          @default("PAID") // "PENDING" | "PAID" | "REFUNDED" | "FAILED"
+  collectedAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  orderItems         OrderItem[]
+  paymentTransaction PaymentTransaction?
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  listingId    String
+  listing      Listing  @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  title        String
+  quantity     Int
+  pricePerUnit Int      // Discounted price per unit in UZS
+  totalPrice   Int      // In UZS
+}
+
+model PaymentTransaction {
+  id           String   @id @default(cuid())
+  orderId      String   @unique
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider     String   // "MOCK" | "CLICK" | "PAYME"
+  providerTxId String
+  amount       Int      // In UZS
+  status       String   // "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String   // e.g. "ORDER_CREATED", "PICKUP_VERIFIED", "ORDER_CANCELLED"
+  entityType String   // "Order" | "Listing" | "User"
+  entityId   String
+  details    String?  // JSON formatted details
+  createdAt  DateTime @default(now())
+}

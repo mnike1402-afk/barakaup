@@ -180,7 +180,7 @@ export default function MarketplacePage() {
       {/* Page Title */}
       <div className="space-y-1">
         <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A2F] uppercase tracking-wider">
-          <Sparkles className="w-4 h-4 text-[#E05638]" />
+          <Sparkles className="w-4 h-4 text-[#C9452A]" />
           <span>{t.heroDiscount}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
@@ -337,7 +337,7 @@ export default function MarketplacePage() {
             : `Available deals: ${listings.length} (total ${totalCount})`}
         </span>
         <span className="flex items-center gap-1 text-[#1E3A2F] font-bold">
-          <MapPin className="w-3.5 h-3.5 text-[#E05638]" />
+          <MapPin className="w-3.5 h-3.5 text-[#C9452A]" />
           {city} {district !== 'All Districts' ? `• ${district}` : ''}
         </span>
       </div>
@@ -354,7 +354,7 @@ export default function MarketplacePage() {
         </div>
       ) : displayedListings.length === 0 ? (
         <div className="text-center py-16 foodloop-card card-warm rounded-3xl border border-[#E8E3D9] bg-white p-8 space-y-3">
-          <AlertCircle className="w-12 h-12 text-[#E05638] mx-auto" />
+          <AlertCircle className="w-12 h-12 text-[#C9452A] mx-auto" />
           <h3 className="font-bold text-lg text-stone-900">
             {category === 'Favorites'
               ? (language === 'ru' ? 'В избранном пока ничего нет' : language === 'uz' ? 'Sevimlilar ro\'yxati bo\'sh' : 'No favorites yet')
@@ -380,7 +380,7 @@ export default function MarketplacePage() {
               setDistrict('All Districts');
               setMinDiscount('');
             }}
-            className="text-xs font-bold text-[#E05638] hover:underline"
+            className="text-xs font-bold text-[#C9452A] hover:underline"
           >
             {language === 'ru' ? 'Сбросить фильтры' : language === 'uz' ? 'Filtrlarni tozalash' : 'Clear filters'}
           </button>
@@ -412,8 +412,8 @@ export default function MarketplacePage() {
                     }}
                     className={`p-2 rounded-full backdrop-blur-md border transition-all ${
                       isFavorite(listing.id)
-                        ? 'bg-[#E05638] text-white border-[#E05638] shadow-md'
-                        : 'bg-white/80 text-stone-600 border-stone-200 hover:text-[#E05638]'
+                        ? 'bg-[#C9452A] text-white border-[#C9452A] shadow-md'
+                        : 'bg-white/80 text-stone-600 border-stone-200 hover:text-[#C9452A]'
                     }`}
                     title="Sevimlilarga qo'shish"
                   >

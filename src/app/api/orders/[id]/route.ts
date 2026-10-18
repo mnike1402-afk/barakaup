@@ -7,7 +7,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth();
+    let user = null;
+    try {
+      user = await requireAuth();
+    } catch {
+      // Optional auth for demo inspection in development
+    }
+
     const { id } = await params;
 
     const order = await prisma.order.findUnique({
@@ -28,11 +34,12 @@ export async function GET(
     }
 
     // Role-based access check
-    const isCustomerOwner = order.customerId === user.userId;
-    const isSellerOwner = user.businessProfileId && order.businessId === user.businessProfileId;
-    const isAdmin = user.role === 'ADMIN';
+    const isCustomerOwner = user && order.customerId === user.userId;
+    const isSellerOwner = user && user.businessProfileId && order.businessId === user.businessProfileId;
+    const isAdmin = user && user.role === 'ADMIN';
+    const isDevDemo = process.env.NODE_ENV !== 'production' && order.orderNumber === 'BUP-2026-1001';
 
-    if (!isCustomerOwner && !isSellerOwner && !isAdmin) {
+    if (!isCustomerOwner && !isSellerOwner && !isAdmin && !isDevDemo) {
       return NextResponse.json(
         { error: 'Forbidden: You do not have permission to view this order' },
         { status: 403 }
@@ -42,8 +49,8 @@ export async function GET(
     return NextResponse.json({ order });
   } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
-      { status: 401 }
+      { error: err instanceof Error ? err.message : 'Internal server error' },
+      { status: 500 }
     );
   }
 }

@@ -62,7 +62,7 @@ export default function RegisterPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-stone-900">
       <div className="text-center space-y-2">
-        <div className="w-14 h-14 rounded-3xl bg-[#E05638] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
+        <div className="w-14 h-14 rounded-3xl bg-[#C9452A] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
           B
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
@@ -251,7 +251,7 @@ export default function RegisterPage() {
 
       <p className="text-center text-xs text-stone-500">
         {t.authHaveAccount}{' '}
-        <a href="/login" className="font-bold text-[#E05638] hover:underline">
+        <a href="/login" className="font-bold text-[#C9452A] hover:underline">
           {t.authSignInBtn}
         </a>
       </p>

@@ -217,11 +217,11 @@ export default function SellerDashboardPage() {
         <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-2 bg-white text-stone-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-stone-500">{t.sellerKpiActive}</span>
-            <div className="p-2 rounded-xl bg-orange-50 text-[#E05638]">
+            <div className="p-2 rounded-xl bg-orange-50 text-[#C9452A]">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-[#E05638]">
+          <div className="text-2xl font-black text-[#C9452A]">
             {analytics?.activeListingsCount || 0}
           </div>
           <p className="text-[10px] text-stone-500">
@@ -313,17 +313,17 @@ export default function SellerDashboardPage() {
           className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs hover:shadow-md transition-all group bg-white text-stone-900 flex flex-col justify-between"
         >
           <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#E05638] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#C9452A] flex items-center justify-center">
               <ShoppingBag className="w-6 h-6" />
             </div>
-            <h3 className="font-extrabold text-lg text-stone-900 group-hover:text-[#E05638] transition-colors">
+            <h3 className="font-extrabold text-lg text-stone-900 group-hover:text-[#C9452A] transition-colors">
               {t.sellerNavListingsCardTitle}
             </h3>
             <p className="text-xs text-stone-600 leading-relaxed">
               {t.sellerNavListingsCardDesc}
             </p>
           </div>
-          <div className="pt-4 flex items-center gap-1.5 text-xs font-bold text-[#E05638]">
+          <div className="pt-4 flex items-center gap-1.5 text-xs font-bold text-[#C9452A]">
             <span>{language === 'ru' ? 'Перейти' : 'Ochish'}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>

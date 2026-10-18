@@ -14,7 +14,7 @@ export default function Footer() {
           {/* Brand & Mission */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-[#E05638] flex items-center justify-center text-white font-black text-lg shadow-md">
+              <div className="w-9 h-9 rounded-2xl bg-[#C9452A] flex items-center justify-center text-white font-black text-lg shadow-md">
                 B
               </div>
               <span className="font-black text-xl text-white tracking-tight">

@@ -41,7 +41,7 @@ function LoginForm() {
   return (
     <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-stone-900">
       <div className="text-center space-y-2">
-        <div className="w-14 h-14 rounded-3xl bg-[#E05638] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
+        <div className="w-14 h-14 rounded-3xl bg-[#C9452A] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
           B
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
@@ -55,7 +55,7 @@ function LoginForm() {
       {/* Demo Credentials Quick Buttons */}
       <div className="bg-white border border-[#E8E3D9] rounded-3xl p-4 space-y-2.5 shadow-xs">
         <div className="flex items-center gap-1.5 text-xs font-black text-[#1E3A2F]">
-          <Sparkles className="w-4 h-4 text-[#E05638]" />
+          <Sparkles className="w-4 h-4 text-[#C9452A]" />
           <span>{t.authDemoQuickTitle}</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -72,7 +72,7 @@ function LoginForm() {
             onClick={() => fillDemo('seller@safia.uz')}
             className="p-2.5 bg-[#FBF9F5] rounded-2xl border border-stone-200 hover:border-[#1E3A2F] text-[11px] font-bold text-stone-700 text-center transition-all"
           >
-            <Store className="w-3.5 h-3.5 mx-auto text-[#E05638] mb-1" />
+            <Store className="w-3.5 h-3.5 mx-auto text-[#C9452A] mb-1" />
             {t.authSellerDemo}
           </button>
           <button
@@ -136,7 +136,7 @@ function LoginForm() {
 
       <p className="text-center text-xs text-stone-500">
         {t.authNoAccount}{' '}
-        <a href="/register" className="font-bold text-[#E05638] hover:underline">
+        <a href="/register" className="font-bold text-[#C9452A] hover:underline">
           {t.authSignUpBtn}
         </a>
       </p>

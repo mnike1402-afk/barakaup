@@ -191,7 +191,7 @@ export default function CheckoutPage() {
                     <div className="text-sm font-black text-[#1E3A2F]">
                       {formatUZS(item.discountedPrice * item.quantity)}
                     </div>
-                    <div className="text-[10px] text-[#E05638] font-bold">
+                    <div className="text-[10px] text-[#C9452A] font-bold">
                       -{formatUZS((item.originalPrice - item.discountedPrice) * item.quantity)}
                     </div>
                   </div>
@@ -203,7 +203,7 @@ export default function CheckoutPage() {
           {/* Pickup Instructions */}
           <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-3 bg-white text-stone-900">
             <div className="flex items-center gap-2 text-xs font-bold text-stone-900">
-              <MapPin className="w-4 h-4 text-[#E05638]" />
+              <MapPin className="w-4 h-4 text-[#C9452A]" />
               <span>{t.pickupLocationTitle}</span>
             </div>
             <p className="text-xs text-stone-600">
@@ -232,7 +232,7 @@ export default function CheckoutPage() {
                 <span>{t.cartOriginalValue}</span>
                 <span className="line-through">{formatUZS(totalOriginal)}</span>
               </div>
-              <div className="flex justify-between text-[#E05638] font-bold">
+              <div className="flex justify-between text-[#C9452A] font-bold">
                 <span>{t.cartSurplusSavings}</span>
                 <span>-{formatUZS(totalSavings)}</span>
               </div>

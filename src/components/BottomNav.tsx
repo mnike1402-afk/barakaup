@@ -64,7 +64,7 @@ export default function BottomNav() {
             <div className="relative">
               <Icon className="w-5 h-5" />
               {item.badge && (
-                <span className="absolute -top-1.5 -right-2 bg-[#E05638] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-2 bg-[#C9452A] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                   {item.badge}
                 </span>
               )}

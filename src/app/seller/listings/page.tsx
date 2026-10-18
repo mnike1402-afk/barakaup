@@ -278,7 +278,7 @@ export default function SellerListingsPage() {
                       <span className="font-extrabold text-sm text-stone-900">
                         {item.title}
                       </span>
-                      <span className="text-[10px] font-black bg-[#E05638] text-white px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-black bg-[#C9452A] text-white px-2 py-0.5 rounded-full">
                         -{item.discountPercentage}%
                       </span>
                       {item.listingType === 'SURPRISE_BOX' && (
@@ -348,7 +348,7 @@ export default function SellerListingsPage() {
           <div className="bg-white rounded-3xl border border-[#E8E3D9] p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl text-stone-900">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <div className="flex items-center gap-2">
-                <Plus className="w-5 h-5 text-[#E05638]" />
+                <Plus className="w-5 h-5 text-[#C9452A]" />
                 <h3 className="font-black text-lg text-stone-900 tracking-tight">
                   {t.sellerAddSurpriseDrop}
                 </h3>
@@ -474,7 +474,7 @@ export default function SellerListingsPage() {
                   <span className="font-bold text-stone-900">
                     {language === 'ru' ? 'Гарантированная скидка (30% – 50%)' : language === 'uz' ? 'Majburiy Chegirma (30% – 50%)' : 'Mandated Discount (30% – 50%)'}
                   </span>
-                  <span className="text-sm font-black text-[#E05638]">
+                  <span className="text-sm font-black text-[#C9452A]">
                     -{discountPercentage}%
                   </span>
                 </div>
@@ -486,7 +486,7 @@ export default function SellerListingsPage() {
                   step="5"
                   value={discountPercentage}
                   onChange={(e) => setDiscountPercentage(parseInt(e.target.value))}
-                  className="w-full accent-[#E05638]"
+                  className="w-full accent-[#C9452A]"
                 />
 
                 <div className="grid grid-cols-2 gap-2 pt-1">

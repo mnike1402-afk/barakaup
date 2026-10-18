@@ -72,7 +72,7 @@ export default function Navbar() {
           {/* Logo & Location */}
           <div className="flex items-center gap-5">
             <a href="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-2xl bg-[#E05638] flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-2xl bg-[#C9452A] flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
                 B
               </div>
               <div className="flex flex-col">
@@ -80,7 +80,7 @@ export default function Navbar() {
                   <span className="font-black text-xl tracking-tight text-white">
                     Baraka<span className="text-[#F59E0B]">UP</span>
                   </span>
-                  <span className="bg-[#E05638] text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                  <span className="bg-[#C9452A] text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
                     -30% -50%
                   </span>
                 </div>
@@ -194,9 +194,9 @@ export default function Navbar() {
               className="relative p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors"
               title={language === 'ru' ? 'Избранное' : language === 'uz' ? 'Sevimlilar' : 'Favorites'}
             >
-              <Heart className={`w-5 h-5 ${favoritesCount > 0 ? 'fill-[#E05638] text-[#E05638]' : ''}`} />
+              <Heart className={`w-5 h-5 ${favoritesCount > 0 ? 'fill-[#C9452A] text-[#C9452A]' : ''}`} />
               {favoritesCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#E05638] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1 -right-1 bg-[#C9452A] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                   {favoritesCount}
                 </span>
               )}
@@ -210,7 +210,7 @@ export default function Navbar() {
             >
               <ShoppingBag className="w-5 h-5" />
               {itemCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-[#E05638] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md animate-bounce">
+                <span className="absolute -top-1.5 -right-1.5 bg-[#C9452A] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md animate-bounce">
                   {itemCount}
                 </span>
               )}
@@ -223,7 +223,7 @@ export default function Navbar() {
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="flex items-center gap-2 p-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs text-white"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-[#E05638] flex items-center justify-center font-bold text-white text-xs">
+                  <div className="w-7 h-7 rounded-lg bg-[#C9452A] flex items-center justify-center font-bold text-white text-xs">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <span className="hidden sm:inline font-bold max-w-[100px] truncate">
@@ -356,7 +356,7 @@ export default function Navbar() {
           <div className="bg-white rounded-3xl border border-[#E8E3D9] p-6 max-w-md w-full shadow-2xl text-stone-900">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <div className="flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-[#E05638]" />
+                <MapPin className="w-5 h-5 text-[#C9452A]" />
                 <h3 className="font-black text-lg text-stone-900 tracking-tight">
                   {language === 'ru' ? 'Выберите локацию' : language === 'uz' ? 'Joylashuvni tanlang' : 'Select Location'}
                 </h3>

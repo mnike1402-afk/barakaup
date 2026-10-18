@@ -148,7 +148,7 @@ export async function cancelOrderAndRestoreStock(
       SET 
         quantity = quantity + ${item.quantity},
         status = CASE 
-          WHEN status = 'SOLD_OUT' AND "pickupEnd" > CURRENT_TIMESTAMP AND status NOT IN ('SUSPENDED', 'INACTIVE', 'EXPIRED') THEN 'ACTIVE'
+          WHEN status = 'SOLD_OUT' AND "pickupEnd" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AND status NOT IN ('SUSPENDED', 'INACTIVE', 'EXPIRED') THEN 'ACTIVE'
           ELSE status 
         END,
         "updatedAt" = CURRENT_TIMESTAMP

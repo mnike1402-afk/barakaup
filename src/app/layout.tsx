@@ -43,7 +43,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-[#FBF9F5] text-stone-900 pb-20 md:pb-0 selection:bg-[#E05638] selection:text-white">
+      <body className="min-h-full flex flex-col bg-[#FBF9F5] text-stone-900 pb-20 md:pb-0 selection:bg-[#C9452A] selection:text-white">
         <LanguageProvider>
           <AuthProvider>
             <CartProvider>

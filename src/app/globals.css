@@ -10,8 +10,8 @@
   --brand-forest-light: #2A4E40;
   --brand-forest-dark: #142820;
   
-  --accent-saffron: #E05638;
-  --accent-saffron-hover: #CB4629;
+  --accent-saffron: #C9452A;
+  --accent-saffron-hover: #B33B22;
   --accent-gold: #D97706;
   --accent-sage: #E8F0EB;
 
@@ -33,7 +33,7 @@
   --border-glow: #1E3A2F;
   --primary-neon: #1E3A2F;
   --primary-neon-hover: #264A3C;
-  --accent-lime: #E05638;
+  --accent-lime: #C9452A;
   --text-main: #1C1917;
   --text-emerald-muted: #1E3A2F;
 }
@@ -91,7 +91,7 @@ body {
   color: #FFFFFF !important;
   font-weight: 800;
   border-radius: 0.75rem;
-  box-shadow: 0 2px 10px rgba(224, 86, 56, 0.25);
+  box-shadow: 0 2px 10px rgba(201, 69, 42, 0.25);
   transition: all 0.2s ease;
   border: none;
   display: inline-flex;
@@ -101,7 +101,7 @@ body {
 
 .btn-accent:hover, .btn-neon:hover {
   background-color: var(--accent-saffron-hover);
-  box-shadow: 0 4px 16px rgba(224, 86, 56, 0.35);
+  box-shadow: 0 4px 16px rgba(201, 69, 42, 0.35);
   transform: translateY(-1px);
 }
 

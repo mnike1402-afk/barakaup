@@ -122,33 +122,10 @@ export async function GET(request: Request) {
       },
     });
   } catch (err: unknown) {
-    // If DB is unreachable during development, provide realistic Andijan mock listings
-    const { FALLBACK_LISTINGS } = await import('@/lib/mock-listings');
-    let results = [...FALLBACK_LISTINGS];
-    const { searchParams } = new URL(request.url);
-    const category = searchParams.get('category');
-    const district = searchParams.get('district');
-    const q = (searchParams.get('q') || '').toLowerCase();
-
-    if (category && category !== 'All' && category !== 'Barchasi' && category !== 'Все') {
-      results = results.filter((l) => l.category.toLowerCase().includes(category.toLowerCase()) || l.listingType.toLowerCase().includes(category.toLowerCase()));
-    }
-    if (district && district !== 'All Districts' && district !== 'Barcha tumanlar' && district !== 'Все районы') {
-      results = results.filter((l) => l.business.district.toLowerCase().includes(district.toLowerCase()));
-    }
-    if (q) {
-      results = results.filter((l) => l.title.toLowerCase().includes(q) || l.business.businessName.toLowerCase().includes(q));
-    }
-
-    return NextResponse.json({
-      listings: results,
-      pagination: {
-        total: results.length,
-        page: 1,
-        limit: 20,
-        totalPages: 1,
-      },
-    });
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Failed to fetch listings' },
+      { status: 500 }
+    );
   }
 }
 

@@ -210,7 +210,7 @@ export default function HomePage() {
                   alt="Fresh Surplus Meals"
                   className="w-full h-56 sm:h-64 object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-3 right-3 bg-[#E05638] text-white font-black text-xs px-3 py-1 rounded-full shadow-md">
+                <div className="absolute top-3 right-3 bg-[#C9452A] text-white font-black text-xs px-3 py-1 rounded-full shadow-md">
                   -50%
                 </div>
                 <div className="p-4 space-y-1">
@@ -238,7 +238,7 @@ export default function HomePage() {
           </h2>
           <a
             href="/marketplace"
-            className="text-xs font-bold text-[#1E3A2F] hover:text-[#E05638] flex items-center gap-1 transition-colors"
+            className="text-xs font-bold text-[#1E3A2F] hover:text-[#C9452A] flex items-center gap-1 transition-colors"
           >
             <span>{t.popularAll}</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -288,7 +288,7 @@ export default function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5 text-[#1E3A2F] text-xs font-bold uppercase tracking-wider mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#E05638]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#C9452A]" />
               <span>{t.popularSubtitle}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
@@ -298,7 +298,7 @@ export default function HomePage() {
 
           <a
             href="/marketplace"
-            className="inline-flex items-center gap-1.5 text-xs font-black text-[#1E3A2F] hover:text-[#E05638] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-black text-[#1E3A2F] hover:text-[#C9452A] transition-colors"
           >
             <span>{t.popularAll}</span>
             <ChevronRight className="w-4 h-4" />
@@ -354,8 +354,8 @@ export default function HomePage() {
                         }}
                         className={`p-2 rounded-full backdrop-blur-md border transition-all ${
                           isFavorite(listing.id)
-                            ? 'bg-[#E05638] text-white border-[#E05638] shadow-md'
-                            : 'bg-white/80 text-stone-600 border-stone-200 hover:text-[#E05638]'
+                            ? 'bg-[#C9452A] text-white border-[#C9452A] shadow-md'
+                            : 'bg-white/80 text-stone-600 border-stone-200 hover:text-[#C9452A]'
                         }`}
                         title="Sevimlilarga qo'shish"
                       >
@@ -409,7 +409,7 @@ export default function HomePage() {
                     <div className="flex items-center justify-between text-xs pt-1 border-t border-stone-100">
                       <span className="text-stone-500 font-medium">
                         {t.cardStock}{' '}
-                        <span className="text-[#E05638] font-bold">
+                        <span className="text-[#C9452A] font-bold">
                           {listing.quantity} {t.cardPortions}
                         </span>
                       </span>
@@ -470,7 +470,7 @@ export default function HomePage() {
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-1.5 text-[#1E3A2F] text-xs font-bold uppercase tracking-wider mb-1">
-              <MapPin className="w-3.5 h-3.5 text-[#E05638]" />
+              <MapPin className="w-3.5 h-3.5 text-[#C9452A]" />
               <span>{language === 'ru' ? 'Карта заведений Андижана' : language === 'uz' ? 'Andijon shahri va viloyati xaritasi' : 'Andijan Store Map'}</span>
             </div>
             <h2 className="text-2xl font-black text-stone-900 tracking-tight">
@@ -507,7 +507,7 @@ export default function HomePage() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2 relative z-10">
             <div className="px-4 py-2 rounded-2xl bg-white border border-[#E8E3D9] text-[#1E3A2F] font-bold text-xs flex items-center gap-2 shadow-xs">
-              <Sparkles className="w-4 h-4 text-[#E05638]" />
+              <Sparkles className="w-4 h-4 text-[#C9452A]" />
               <span>{t.sloganPillEco}</span>
             </div>
             <div className="px-4 py-2 rounded-2xl bg-white border border-[#E8E3D9] text-[#1E3A2F] font-bold text-xs flex items-center gap-2 shadow-xs">

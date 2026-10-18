@@ -61,6 +61,8 @@ async function main() {
       phone: '+998742234567',
       bio: 'Andijonning mashhur issiq tandir nonlari, patirlari va kechki pishiriqlari.',
       bannerImage: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
+      latitude: 40.7835,
+      longitude: 72.3455,
       isVerified: true,
     },
   });
@@ -87,6 +89,8 @@ async function main() {
       phone: '+998916113344',
       bio: 'Yevropa va milliy shirinliklar, maxsus kofe hamda yangi pishiriqlar.',
       bannerImage: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+      latitude: 40.7812,
+      longitude: 72.3418,
       isVerified: true,
     },
   });
@@ -113,6 +117,8 @@ async function main() {
       phone: '+998905251122',
       bio: 'Haqiqiy Andijon devzira oshi, somsa va milliy taomlar.',
       bannerImage: 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=800&q=80',
+      latitude: 40.7760,
+      longitude: 72.3520,
       isVerified: true,
     },
   });
@@ -139,9 +145,18 @@ async function main() {
       phone: '+998934448899',
       bio: 'Asakaning mashhur tandir va varaqi somsasi, shirin choy va milliy taomlari.',
       bannerImage: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80',
+      latitude: 40.6410,
+      longitude: 72.2380,
       isVerified: true,
     },
   });
+
+  // Update PostGIS geometry for businesses
+  await prisma.$executeRaw`
+    UPDATE "BusinessProfile" 
+    SET location = ST_SetSRID(ST_Point(longitude, latitude), 4326)
+    WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
+  `;
 
 
   // Pickup times today
@@ -311,6 +326,7 @@ async function main() {
       totalDiscounted: 40000,
       status: 'READY_FOR_PICKUP',
       pickupCode: 'BUP-7M4Q',
+      pinCode: '4821',
       pickupStart: pickupStart1,
       pickupEnd: pickupEnd1,
       paymentMethod: 'CLICK',

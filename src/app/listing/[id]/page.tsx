@@ -102,7 +102,7 @@ export default function ListingDetailPage() {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <div className="foodloop-card card-warm rounded-3xl border border-[#E8E3D9] bg-white p-8 space-y-3">
-          <AlertCircle className="w-12 h-12 text-[#E05638] mx-auto" />
+          <AlertCircle className="w-12 h-12 text-[#C9452A] mx-auto" />
           <h2 className="text-2xl font-black text-stone-900">
             {language === 'ru' ? 'Предложение не найдено' : language === 'uz' ? 'Taklif topilmadi' : 'Listing Not Found'}
           </h2>
@@ -182,7 +182,7 @@ export default function ListingDetailPage() {
               className="w-full h-80 sm:h-96 object-cover"
             />
             {/* Badges */}
-            <div className="absolute top-4 right-4 bg-[#E05638] text-white font-black text-sm px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1">
+            <div className="absolute top-4 right-4 bg-[#C9452A] text-white font-black text-sm px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1">
               <TrendingDown className="w-4 h-4" />
               <span>-{listing.discountPercentage}%</span>
             </div>
@@ -253,7 +253,7 @@ export default function ListingDetailPage() {
                   {formatUZS(listing.originalPrice)}
                 </span>
               </div>
-              <p className="text-xs font-bold text-[#E05638]">
+              <p className="text-xs font-bold text-[#C9452A]">
                 {t.cardSavings}: {formatUZS(savings)} (-{listing.discountPercentage}%)
               </p>
             </div>
@@ -273,7 +273,7 @@ export default function ListingDetailPage() {
             {/* Stock status */}
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-stone-500">{t.cardAvailableStock}</span>
-              <span className="text-[#E05638] font-bold">
+              <span className="text-[#C9452A] font-bold">
                 {listing.quantity} {t.cardPortions}
               </span>
             </div>
@@ -353,7 +353,7 @@ export default function ListingDetailPage() {
 
             <div className="space-y-2 text-xs text-stone-600 pt-2 border-t border-stone-100">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#E05638] shrink-0" />
+                <MapPin className="w-4 h-4 text-[#C9452A] shrink-0" />
                 <span>{listing.business.address}, {listing.business.district}</span>
               </div>
               <div className="flex items-center gap-2">

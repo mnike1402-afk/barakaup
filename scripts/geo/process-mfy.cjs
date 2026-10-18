@@ -54,7 +54,7 @@ function processMfy() {
         soatoCode = '1703230076';
         nullIdRestoredCount++;
       } else if (districtCode === 1703203 && mahallaName.includes('rikzor 2')) {
-        soatoCode = '1703203072';
+        soatoCode = '1703203079';
         nullIdRestoredCount++;
       } else {
         soatoCode = `${districtCode}${String(idx).padStart(3, '0')}`;

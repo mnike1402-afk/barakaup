@@ -5,6 +5,8 @@ import { requireAuth } from '@/lib/auth';
 import { reserveStockTransaction } from '@/lib/inventory';
 import { generatePickupCode } from '@/lib/pickup';
 import { getPaymentProvider } from '@/lib/payments';
+import { checkRateLimit, ORDERS_RATE_LIMIT, getClientIp, createRateLimitResponse } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 const createOrderSchema = z.object({
   items: z.array(
@@ -19,6 +21,13 @@ const createOrderSchema = z.object({
 export async function POST(request: Request) {
   try {
     const user = await requireAuth();
+    const clientIp = getClientIp(request);
+    const rateLimit = checkRateLimit(`${user.userId}:${clientIp}`, ORDERS_RATE_LIMIT);
+    if (!rateLimit.success) {
+      logger.warn('Order creation rate limit exceeded', { userId: user.userId, ip: clientIp });
+      return createRateLimitResponse(rateLimit);
+    }
+
     const body = await request.json();
     const data = createOrderSchema.parse(body);
 

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, signToken, AUTH_COOKIE_NAME } from '@/lib/auth';
+import { checkRateLimit, AUTH_RATE_LIMIT, getClientIp, createRateLimitResponse } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -10,6 +12,13 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const clientIp = getClientIp(request);
+    const rateLimit = checkRateLimit(clientIp, AUTH_RATE_LIMIT);
+    if (!rateLimit.success) {
+      logger.warn('Login rate limit exceeded', { ip: clientIp });
+      return createRateLimitResponse(rateLimit);
+    }
+
     const body = await request.json();
     const data = loginSchema.parse(body);
 
@@ -19,6 +28,7 @@ export async function POST(request: Request) {
     });
 
     if (!user) {
+      logger.warn('Failed login attempt: user not found', { email: data.email, ip: clientIp });
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -50,6 +60,12 @@ export async function POST(request: Request) {
         businessProfileId: user.businessProfile?.id,
         businessName: user.businessProfile?.businessName,
       },
+    });
+
+    logger.info('User logged in successfully', {
+      userId: user.id,
+      role: user.role,
+      ip: clientIp,
     });
 
     response.cookies.set({

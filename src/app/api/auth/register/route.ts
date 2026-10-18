@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, signToken, AUTH_COOKIE_NAME } from '@/lib/auth';
+import { checkRateLimit, REGISTER_RATE_LIMIT, getClientIp, createRateLimitResponse } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -19,6 +21,13 @@ const registerSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const clientIp = getClientIp(request);
+    const rateLimit = checkRateLimit(clientIp, REGISTER_RATE_LIMIT);
+    if (!rateLimit.success) {
+      logger.warn('Registration rate limit exceeded', { ip: clientIp });
+      return createRateLimitResponse(rateLimit);
+    }
+
     const body = await request.json();
     const data = registerSchema.parse(body);
 
@@ -80,6 +89,12 @@ export async function POST(request: Request) {
         businessProfileId: user.businessProfile?.id,
         businessName: user.businessProfile?.businessName,
       },
+    });
+
+    logger.info('User registered successfully', {
+      userId: user.id,
+      role: user.role,
+      ip: clientIp,
     });
 
     response.cookies.set({

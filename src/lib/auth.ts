@@ -1,9 +1,10 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { cookies } from 'next/headers';
+import { env } from './env';
 import { prisma } from './prisma';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'barakaup-super-secret-jwt-key-2026-uzbekistan';
+const JWT_SECRET = env.JWT_SECRET;
 export const AUTH_COOKIE_NAME = 'barakaup_session';
 
 export interface TokenPayload {

@@ -1,27 +1,26 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
-import { logger } from '@/lib/logger';
+import React, { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import {
   Clock,
   MapPin,
-  ShieldCheck,
+  TrendingDown,
   ShoppingBag,
-  CheckCircle2,
+  ShieldCheck,
+  Star,
+  Check,
   AlertTriangle,
+  ArrowLeft,
   Store,
   Phone,
-  Sparkles,
-  ArrowLeft,
-  TrendingDown,
-  Star,
-  Navigation,
-  Plus,
-  Minus,
+  AlertCircle,
 } from 'lucide-react';
-import { formatUZS } from '@/lib/pricing';
-import { useCart } from '@/context/CartContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
+import { sound } from '@/lib/sound';
+import PickupCountdown from '@/components/PickupCountdown';
 
 interface ListingDetail {
   id: string;
@@ -49,46 +48,52 @@ interface ListingDetail {
     address: string;
     phone: string;
     bio?: string;
-    bannerImage?: string;
+    rating?: number;
   };
 }
 
-export default function ListingDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function ListingDetailPage() {
+  const params = useParams();
+  const id = params?.id as string;
+
   const [listing, setListing] = useState<ListingDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
-  const { addItem } = useCart();
   const { t, language } = useLanguage();
+  const { addItem } = useCart();
+  const { toast } = useToast();
 
   useEffect(() => {
-    async function loadData() {
+    async function loadListing() {
       try {
         const res = await fetch(`/api/listings/${id}`);
         if (res.ok) {
           const data = await res.json();
           setListing(data.listing);
         }
-      } catch (e) {
-        logger.error('Failed to load listing details', e);
+      } catch {
+        // Handled in UI
       } finally {
         setLoading(false);
       }
     }
-    loadData();
+    if (id) loadListing();
   }, [id]);
+
+  const formatUZS = (val: number) => {
+    return new Intl.NumberFormat('uz-UZ').format(val) + " so'm";
+  };
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-12 animate-pulse space-y-6">
-        <div className="h-8 w-40 bg-[#0E1811] rounded-2xl" />
-        <div className="h-96 bg-[#0E1811] rounded-3xl" />
+      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+        <div className="h-8 w-40 skeleton-pulse rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+          <div className="md:col-span-7 h-96 skeleton-pulse rounded-3xl" />
+          <div className="md:col-span-5 h-80 skeleton-pulse rounded-3xl" />
+        </div>
       </div>
     );
   }
@@ -96,19 +101,22 @@ export default function ListingDetailPage({
   if (!listing) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-black text-white">
-          {language === 'ru' ? 'Предложение не найдено' : language === 'uz' ? 'Taklif topilmadi' : 'Listing Not Found'}
-        </h2>
-        <p className="text-xs text-stone-400">
-          {language === 'ru'
-            ? 'Срок действия предложения истек, либо все порции уже выкуплены.'
-            : language === 'uz'
-            ? 'Bu taom muddati tugagan yoki to\'liq sotib bo\'lingan bo\'lishi mumkin.'
-            : 'This food drop may have expired or is completely sold out.'}
-        </p>
-        <a href="/marketplace" className="btn-neon inline-block text-xs font-black px-6 py-2.5 rounded-2xl shadow-lg">
-          {t.cartBrowse}
-        </a>
+        <div className="foodloop-card card-warm rounded-3xl border border-[#E8E3D9] bg-white p-8 space-y-3">
+          <AlertCircle className="w-12 h-12 text-[#E05638] mx-auto" />
+          <h2 className="text-2xl font-black text-stone-900">
+            {language === 'ru' ? 'Предложение не найдено' : language === 'uz' ? 'Taklif topilmadi' : 'Listing Not Found'}
+          </h2>
+          <p className="text-xs text-stone-600 max-w-sm mx-auto">
+            {language === 'ru'
+              ? 'Срок действия предложения истек, либо все порции уже выкуплены.'
+              : language === 'uz'
+              ? 'Bu taom muddati tugagan yoki to‘liq sotib bo‘lingan bo‘lishi mumkin.'
+              : 'This food drop may have expired or is completely sold out.'}
+          </p>
+          <a href="/marketplace" className="btn-accent inline-block text-xs font-black px-6 py-2.5 rounded-2xl shadow-md">
+            {t.cartBrowse}
+          </a>
+        </div>
       </div>
     );
   }
@@ -116,6 +124,7 @@ export default function ListingDetailPage({
   const savings = listing.originalPrice - listing.discountedPrice;
 
   const handleAdd = () => {
+    sound.playPop();
     addItem(
       {
         listingId: listing.id,
@@ -134,6 +143,7 @@ export default function ListingDetailPage({
       qty
     );
     setAdded(true);
+    toast.success(`${listing.title} • ${t.cardAdded}`);
     setTimeout(() => setAdded(false), 2000);
   };
 
@@ -151,7 +161,7 @@ export default function ListingDetailPage({
       {/* Back button */}
       <a
         href="/marketplace"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-400 hover:text-emerald-400 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-600 hover:text-[#1E3A2F] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>
@@ -162,7 +172,7 @@ export default function ListingDetailPage({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         {/* Left Column: Image & Details */}
         <div className="md:col-span-7 space-y-6">
-          <div className="relative rounded-3xl overflow-hidden bg-black/40 shadow-2xl border border-emerald-500/30">
+          <div className="relative rounded-3xl overflow-hidden bg-stone-100 shadow-md border border-[#E8E3D9]">
             <img
               src={
                 listing.imageUrl ||
@@ -172,44 +182,44 @@ export default function ListingDetailPage({
               className="w-full h-80 sm:h-96 object-cover"
             />
             {/* Badges */}
-            <div className="absolute top-4 right-4 bg-emerald-500 text-stone-950 font-black text-sm px-3.5 py-1.5 rounded-full shadow-[0_0_15px_rgba(34,197,94,0.5)] flex items-center gap-1">
+            <div className="absolute top-4 right-4 bg-[#E05638] text-white font-black text-sm px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1">
               <TrendingDown className="w-4 h-4" />
               <span>-{listing.discountPercentage}%</span>
             </div>
 
             {listing.listingType === 'SURPRISE_BOX' && (
-              <div className="absolute top-4 left-4 bg-amber-400 text-stone-950 font-black text-xs px-3 py-1 rounded-full shadow-md">
+              <div className="absolute top-4 left-4 bg-[#D97706] text-white font-black text-xs px-3 py-1 rounded-full shadow-md">
                 Surprise Box 🎁
               </div>
             )}
           </div>
 
           {/* Description & Attributes */}
-          <div className="foodloop-card rounded-3xl p-6 border border-emerald-500/25 shadow-xl space-y-4 bg-[#0E1811]">
+          <div className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs space-y-4 bg-white text-stone-900">
             <div className="flex items-center gap-2 text-xs font-bold">
-              <span className="bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 px-3 py-1 rounded-xl">
+              <span className="bg-[#E8F0EB] text-[#1E3A2F] px-3 py-1 rounded-xl">
                 {listing.category}
               </span>
               {listing.dietaryTags && (
-                <span className="bg-black/40 border border-white/10 text-stone-300 px-3 py-1 rounded-xl">
+                <span className="bg-stone-100 border border-stone-200 text-stone-700 px-3 py-1 rounded-xl">
                   {listing.dietaryTags}
                 </span>
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
+            <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
               {listing.title}
             </h1>
 
-            <p className="text-sm text-stone-300 leading-relaxed">
+            <p className="text-sm text-stone-600 leading-relaxed">
               {listing.description}
             </p>
 
             {/* Allergens warning */}
             {listing.allergens && (
-              <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/30 flex items-start gap-3">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <div className="text-xs text-amber-200">
+              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-amber-900">
                   <span className="font-bold">{t.cardAllergens}: </span>
                   {listing.allergens}
                 </div>
@@ -217,11 +227,11 @@ export default function ListingDetailPage({
             )}
 
             {/* Strict Food Safety Pledge */}
-            <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-stone-200 space-y-1">
-                <p className="font-bold text-white">{t.safetyTitle}</p>
-                <p className="text-stone-300 leading-relaxed">
+            <div className="p-4 rounded-2xl bg-[#E8F0EB] border border-[#1E3A2F]/20 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-[#1E3A2F] shrink-0 mt-0.5" />
+              <div className="text-xs text-[#1E3A2F] space-y-1">
+                <p className="font-bold">{t.safetyTitle}</p>
+                <p className="text-stone-700 leading-relaxed">
                   {t.safetyDesc}
                 </p>
               </div>
@@ -231,116 +241,123 @@ export default function ListingDetailPage({
 
         {/* Right Column: Price & Order Action Card */}
         <div className="md:col-span-5 space-y-6">
-          <div className="foodloop-card rounded-3xl p-6 border border-emerald-500/25 shadow-2xl space-y-6 bg-[#0E1811]">
+          <div className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-sm space-y-6 bg-white text-stone-900">
             {/* Price block */}
             <div className="space-y-1">
-              <div className="text-xs text-stone-400 font-semibold">{t.cardDiscountedPrice}</div>
+              <div className="text-xs text-stone-500 font-semibold">{t.cardDiscountedPrice}</div>
               <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-black text-emerald-400">
+                <span className="text-3xl font-black text-[#1E3A2F]">
                   {formatUZS(listing.discountedPrice)}
                 </span>
-                <span className="text-base text-stone-500 line-through">
+                <span className="text-base text-stone-400 line-through">
                   {formatUZS(listing.originalPrice)}
                 </span>
               </div>
-              <p className="text-xs font-bold text-emerald-400">
+              <p className="text-xs font-bold text-[#E05638]">
                 {t.cardSavings}: {formatUZS(savings)} (-{listing.discountPercentage}%)
               </p>
             </div>
 
-            {/* Scheduled Pickup Window */}
-            <div className="p-4 rounded-2xl bg-black/40 border border-emerald-500/20 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-white">
-                <Clock className="w-4 h-4 text-emerald-400" />
+            {/* Pickup time countdown */}
+            <div className="p-4 rounded-2xl bg-[#FBF9F5] border border-stone-200 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-stone-800">
+                <Clock className="w-4 h-4 text-[#1E3A2F]" />
                 <span>{t.cardPickupWindow}</span>
               </div>
-              <div className="text-sm font-black text-emerald-400">
+              <div className="text-sm font-extrabold text-stone-900">
                 {t.cardToday}, {formatTime(listing.pickupStart)} – {formatTime(listing.pickupEnd)}
               </div>
-              <p className="text-[11px] text-stone-400">
-                {t.orderShowAtPickup}
-              </p>
+              <PickupCountdown pickupStart={listing.pickupStart} pickupEnd={listing.pickupEnd} />
             </div>
 
-            {/* Quantity Selector & Action */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-bold text-stone-300">
-                <span>{t.cardStock}:</span>
-                <span className="text-emerald-400 font-bold">
-                  {listing.quantity} {t.cardPortions}
-                </span>
-              </div>
+            {/* Stock status */}
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="text-stone-500">{t.cardAvailableStock}</span>
+              <span className="text-[#E05638] font-bold">
+                {listing.quantity} {t.cardPortions}
+              </span>
+            </div>
 
-              <div className="flex items-center gap-3">
-                <div className="flex items-center border border-emerald-500/30 rounded-2xl bg-black/40 text-xs">
+            {/* Quantity Selector & Add Button */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-stone-700">
+                  {language === 'ru' ? 'Количество порций' : language === 'uz' ? 'Porsiyalar soni' : 'Quantity'}
+                </span>
+                <div className="flex items-center border border-stone-200 rounded-xl bg-[#FBF9F5] text-xs">
                   <button
-                    disabled={qty <= 1}
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    className="px-3.5 py-2.5 text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                    onClick={() => setQty(Math.max(1, qty - 1))}
+                    className="px-3 py-1.5 text-stone-600 hover:text-stone-900 font-bold"
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    -
                   </button>
-                  <span className="px-2 text-sm font-black text-white">
-                    {qty}
-                  </span>
+                  <span className="px-3 font-black text-stone-900 text-xs">{qty}</span>
                   <button
                     disabled={qty >= listing.quantity}
-                    onClick={() => setQty((q) => Math.min(listing.quantity, q + 1))}
-                    className="px-3.5 py-2.5 text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                    onClick={() => setQty(Math.min(listing.quantity, qty + 1))}
+                    className="px-3 py-1.5 text-stone-600 hover:text-stone-900 font-bold disabled:opacity-30 disabled:cursor-not-allowed"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    +
                   </button>
                 </div>
-
-                <button
-                  onClick={handleAdd}
-                  disabled={listing.quantity <= 0}
-                  className={`flex-1 py-3.5 px-4 rounded-2xl font-black text-xs shadow-xl flex items-center justify-center gap-2 transition-all ${
-                    added
-                      ? 'bg-emerald-600 text-white'
-                      : 'btn-neon'
-                  }`}
-                >
-                  {added ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4 text-stone-950" />
-                      <span>{t.cardAdded}</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>{t.cardAddToCart} • {formatUZS(listing.discountedPrice * qty)}</span>
-                    </>
-                  )}
-                </button>
               </div>
+
+              <button
+                onClick={handleAdd}
+                className={`w-full py-3.5 rounded-2xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-all ${
+                  added ? 'bg-[#1E3A2F] text-white' : 'btn-accent'
+                }`}
+              >
+                {added ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>{t.cardAdded}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>{t.cardAddToBag} ({formatUZS(listing.discountedPrice * qty)})</span>
+                  </>
+                )}
+              </button>
 
               <a
                 href="/checkout"
-                className="btn-neon block text-center w-full py-3 rounded-2xl text-xs font-black shadow-lg"
+                className="btn-primary block text-center w-full py-3 rounded-2xl text-xs font-black shadow-sm"
               >
-                {t.navCart} ➔
+                {language === 'ru' ? 'Перейти к оформлению' : language === 'uz' ? 'Xaridni rasmiylashtirish' : 'Go to Checkout'}
               </a>
             </div>
+          </div>
 
-            {/* Merchant Location Card */}
-            <div className="pt-4 border-t border-emerald-500/15 space-y-2">
+          {/* Store Info Card */}
+          <div className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs space-y-4 bg-white text-stone-900">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Store className="w-4 h-4 text-emerald-400" />
-                <h4 className="text-xs font-bold text-white">
+                <Store className="w-5 h-5 text-[#1E3A2F]" />
+                <h3 className="font-extrabold text-stone-900 text-base">
                   {listing.business.businessName}
-                </h4>
+                </h3>
               </div>
-
-              <div className="flex items-start gap-2 text-xs text-stone-300">
-                <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  {listing.business.address}, {listing.business.district}, {listing.business.city}
-                </span>
+              <div className="flex items-center gap-1 text-[#D97706] font-bold text-xs">
+                <Star className="w-4 h-4 fill-current" />
+                <span>{listing.business.rating || 4.9}</span>
               </div>
+            </div>
 
-              <div className="flex items-center gap-2 text-xs text-emerald-400 font-bold">
-                <Phone className="w-3.5 h-3.5 shrink-0" />
+            {listing.business.bio && (
+              <p className="text-xs text-stone-600 leading-relaxed">
+                {listing.business.bio}
+              </p>
+            )}
+
+            <div className="space-y-2 text-xs text-stone-600 pt-2 border-t border-stone-100">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#E05638] shrink-0" />
+                <span>{listing.business.address}, {listing.business.district}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-[#1E3A2F] shrink-0" />
                 <span>{listing.business.phone}</span>
               </div>
             </div>

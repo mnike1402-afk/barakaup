@@ -2,28 +2,28 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  ShoppingBag,
+  Trash2,
+  Plus,
+  Minus,
+  CreditCard,
+  ShieldCheck,
+  MapPin,
+  Clock,
+  ArrowRight,
+  AlertCircle,
+  Sparkles,
+} from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/context/ToastContext';
 import { sound } from '@/lib/sound';
 import PickupCountdown from '@/components/PickupCountdown';
-import { formatUZS } from '@/lib/pricing';
-import {
-  ShoppingBag,
-  Trash2,
-  Clock,
-  MapPin,
-  ShieldCheck,
-  CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  Plus,
-  Minus,
-} from 'lucide-react';
 
 export default function CheckoutPage() {
-  const { items, updateQuantity, removeItem, clearCart, totalOriginal, totalDiscounted, totalSavings, businessName } = useCart();
+  const { items, removeItem, updateQuantity, clearCart, totalSavings, totalDiscounted, totalOriginal } = useCart();
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const { toast } = useToast();
@@ -36,19 +36,21 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 rounded-3xl flex items-center justify-center mx-auto shadow-lg">
-          <ShoppingBag className="w-8 h-8" />
+        <div className="foodloop-card card-warm rounded-3xl border border-[#E8E3D9] bg-white p-8 space-y-4 text-stone-900">
+          <div className="w-16 h-16 bg-[#E8F0EB] text-[#1E3A2F] rounded-3xl flex items-center justify-center mx-auto shadow-xs">
+            <ShoppingBag className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-black text-stone-900">{t.cartEmpty}</h2>
+          <p className="text-xs text-stone-600 max-w-sm mx-auto">
+            {t.cartEmptyDesc}
+          </p>
+          <a
+            href="/marketplace"
+            className="btn-accent inline-block text-xs font-black px-6 py-3 rounded-2xl shadow-md transition-all"
+          >
+            {t.cartBrowse}
+          </a>
         </div>
-        <h2 className="text-2xl font-black text-white">{t.cartEmpty}</h2>
-        <p className="text-xs text-stone-400 max-w-sm mx-auto">
-          {t.cartEmptyDesc}
-        </p>
-        <a
-          href="/marketplace"
-          className="btn-neon inline-block text-xs font-black px-6 py-3 rounded-2xl shadow-lg transition-all"
-        >
-          {t.cartBrowse}
-        </a>
       </div>
     );
   }
@@ -88,34 +90,39 @@ export default function CheckoutPage() {
         language === 'ru'
           ? 'Заказ успешно оформлен! Ваш код готов.'
           : language === 'uz'
-          ? 'Buyurtma muvaffaqiyatli qabul qilindi! Olib ketish kodi tayyor.'
-          : 'Order placed successfully! Pickup code ready.'
+          ? 'Buyurtma muvaffaqiyatli rasmiylashtirildi!'
+          : 'Order placed successfully!'
       );
       clearCart();
       router.push(`/orders/${data.order.id}`);
     } catch (err: any) {
-      sound.playPing();
-      setError(err.message || 'An unexpected error occurred during checkout');
+      sound.playPop();
+      setError(err.message || 'Something went wrong');
     } finally {
       setLoading(false);
     }
   };
 
+  const formatUZS = (val: number) => {
+    return new Intl.NumberFormat('uz-UZ').format(val) + " so'm";
+  };
+
+  const businessName = items[0]?.businessName;
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Title */}
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          {t.cartTitle} ({items.reduce((s, i) => s + i.quantity, 0)})
+        <h1 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
+          {t.cartTitle}
         </h1>
-        <p className="text-xs text-stone-400 mt-1">
-          {businessName} • {t.sloganSubtext}
+        <p className="text-xs text-stone-500 mt-1">
+          {t.cartOneMerchantNotice}
         </p>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -123,13 +130,13 @@ export default function CheckoutPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Items List */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="foodloop-card rounded-3xl p-5 sm:p-6 border border-emerald-500/25 shadow-xl space-y-4 bg-[#0E1811]">
-            <h2 className="text-sm font-black text-white pb-3 border-b border-emerald-500/15 flex items-center justify-between">
+          <div className="foodloop-card card-warm rounded-3xl p-5 sm:p-6 border border-[#E8E3D9] shadow-xs space-y-4 bg-white text-stone-900">
+            <h2 className="text-sm font-black text-stone-900 pb-3 border-b border-stone-100 flex items-center justify-between">
               <span>{t.cartItemsTitle}</span>
-              <span className="text-xs text-emerald-400 font-bold">{businessName}</span>
+              <span className="text-xs text-[#1E3A2F] font-bold">{businessName}</span>
             </h2>
 
-            <div className="divide-y divide-emerald-500/15">
+            <div className="divide-y divide-stone-100">
               {items.map((item) => (
                 <div key={item.listingId} className="py-4 flex gap-4 items-center">
                   <img
@@ -138,33 +145,33 @@ export default function CheckoutPage() {
                       'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80'
                     }
                     alt={item.title}
-                    className="w-16 h-16 rounded-2xl object-cover bg-black/40 shrink-0 border border-emerald-500/20"
+                    className="w-16 h-16 rounded-2xl object-cover bg-stone-100 shrink-0 border border-stone-200"
                   />
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-extrabold text-white truncate">
+                    <h3 className="text-sm font-extrabold text-stone-900 truncate">
                       {item.title}
                     </h3>
-                    <div className="text-xs text-emerald-400 font-black mt-0.5">
+                    <div className="text-xs text-[#1E3A2F] font-black mt-0.5">
                       {formatUZS(item.discountedPrice)}{' '}
-                      <span className="text-[10px] text-stone-500 line-through font-normal">
+                      <span className="text-[10px] text-stone-400 line-through font-normal">
                         {formatUZS(item.originalPrice)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-3 mt-2">
-                      <div className="flex items-center border border-emerald-500/30 rounded-xl bg-black/40 text-xs">
+                      <div className="flex items-center border border-stone-200 rounded-xl bg-[#FBF9F5] text-xs">
                         <button
                           onClick={() => updateQuantity(item.listingId, item.quantity - 1)}
-                          className="px-2 py-1 text-stone-400 hover:text-white"
+                          className="px-2 py-1 text-stone-600 hover:text-stone-900"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
-                        <span className="px-2 font-black text-white text-xs">{item.quantity}</span>
+                        <span className="px-2 font-black text-stone-900 text-xs">{item.quantity}</span>
                         <button
                           disabled={item.quantity >= item.maxAvailable}
                           onClick={() => updateQuantity(item.listingId, item.quantity + 1)}
-                          className="px-2 py-1 text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                          className="px-2 py-1 text-stone-600 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -172,7 +179,7 @@ export default function CheckoutPage() {
 
                       <button
                         onClick={() => removeItem(item.listingId)}
-                        className="text-stone-500 hover:text-red-400 p-1 rounded"
+                        className="text-stone-400 hover:text-red-600 p-1 rounded"
                         title="Remove"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -181,10 +188,10 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-sm font-black text-white">
+                    <div className="text-sm font-black text-[#1E3A2F]">
                       {formatUZS(item.discountedPrice * item.quantity)}
                     </div>
-                    <div className="text-[10px] text-emerald-400 font-bold">
+                    <div className="text-[10px] text-[#E05638] font-bold">
                       -{formatUZS((item.originalPrice - item.discountedPrice) * item.quantity)}
                     </div>
                   </div>
@@ -194,16 +201,16 @@ export default function CheckoutPage() {
           </div>
 
           {/* Pickup Instructions */}
-          <div className="foodloop-card rounded-3xl p-5 border border-emerald-500/25 shadow-xl space-y-3 bg-[#0E1811]">
-            <div className="flex items-center gap-2 text-xs font-bold text-white">
-              <MapPin className="w-4 h-4 text-emerald-400" />
+          <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-3 bg-white text-stone-900">
+            <div className="flex items-center gap-2 text-xs font-bold text-stone-900">
+              <MapPin className="w-4 h-4 text-[#E05638]" />
               <span>{t.pickupLocationTitle}</span>
             </div>
-            <p className="text-xs text-stone-300">
+            <p className="text-xs text-stone-600">
               {items[0].businessName} • {items[0].businessAddress}
             </p>
-            <div className="p-3 bg-black/40 rounded-2xl border border-emerald-500/20 text-xs text-stone-300 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="p-3 bg-[#FBF9F5] rounded-2xl border border-stone-200 text-xs text-stone-700 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#1E3A2F] shrink-0" />
               <span>
                 {t.cardPickup}: {new Date(items[0].pickupStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – {new Date(items[0].pickupEnd).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>
@@ -214,125 +221,138 @@ export default function CheckoutPage() {
 
         {/* Right: Payment & Summary */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="foodloop-card rounded-3xl p-6 border border-emerald-500/25 shadow-2xl space-y-6 bg-[#0E1811]">
-            <h2 className="text-sm font-black text-white pb-3 border-b border-emerald-500/15">
+          <div className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-sm space-y-6 bg-white text-stone-900">
+            <h2 className="text-sm font-black text-stone-900 pb-3 border-b border-stone-100">
               {t.cartSummaryTitle}
             </h2>
 
-            <div className="space-y-2 text-xs text-stone-300">
-              <div className="flex justify-between">
-                <span>{t.cartOriginalValue}:</span>
-                <span className="line-through text-stone-500">{formatUZS(totalOriginal)}</span>
+            {/* Calculations */}
+            <div className="space-y-2.5 text-xs">
+              <div className="flex justify-between text-stone-600">
+                <span>{t.cartOriginalValue}</span>
+                <span className="line-through">{formatUZS(totalOriginal)}</span>
               </div>
-              <div className="flex justify-between font-bold text-emerald-400">
-                <span>{t.cartSurplusSavings}:</span>
+              <div className="flex justify-between text-[#E05638] font-bold">
+                <span>{t.cartSurplusSavings}</span>
                 <span>-{formatUZS(totalSavings)}</span>
               </div>
-              <div className="pt-3 border-t border-emerald-500/15 flex justify-between items-baseline">
-                <span className="text-sm font-black text-white">{t.cartTotal}:</span>
-                <span className="text-2xl font-black text-emerald-400">{formatUZS(totalDiscounted)}</span>
+              <div className="border-t border-stone-100 pt-3 flex justify-between text-base font-black text-stone-900">
+                <span>{t.cartTotalToPay}</span>
+                <span className="text-xl text-[#1E3A2F]">{formatUZS(totalDiscounted)}</span>
               </div>
             </div>
 
             {/* Payment Method Selector */}
-            <div className="space-y-3 pt-2 border-t border-emerald-500/15">
-              <label className="block text-xs font-bold text-white">{t.cartPaymentMethod}</label>
-              
-              <div className="space-y-2">
-                {/* Mock Provider */}
-                <label className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'MOCK' ? 'border-emerald-400 bg-emerald-500/15' : 'border-emerald-500/15 bg-black/30 hover:border-emerald-500/30'
-                }`}>
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      type="radio"
-                      name="payment"
-                      checked={paymentMethod === 'MOCK'}
-                      onChange={() => setPaymentMethod('MOCK')}
-                      className="text-emerald-500 focus:ring-emerald-400"
-                    />
-                    <div>
-                      <div className="text-xs font-bold text-white">{t.cartMockPayment}</div>
-                      <div className="text-[10px] text-stone-400">{t.cartMockDesc}</div>
-                    </div>
-                  </div>
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Instant</span>
-                </label>
+            <div className="space-y-2 pt-2 border-t border-stone-100">
+              <label className="block text-xs font-bold text-stone-700">
+                {t.cartSelectPayment}
+              </label>
 
+              <div className="space-y-2">
                 {/* Click */}
-                <label className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'CLICK' ? 'border-emerald-400 bg-emerald-500/15' : 'border-emerald-500/15 bg-black/30 hover:border-emerald-500/30'
-                }`}>
-                  <div className="flex items-center gap-2.5">
+                <label
+                  className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
+                    paymentMethod === 'CLICK'
+                      ? 'border-[#1E3A2F] bg-[#E8F0EB]/50'
+                      : 'border-stone-200 bg-[#FBF9F5] hover:border-stone-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
                     <input
                       type="radio"
                       name="payment"
                       checked={paymentMethod === 'CLICK'}
                       onChange={() => setPaymentMethod('CLICK')}
-                      className="text-emerald-500 focus:ring-emerald-400"
+                      className="text-[#1E3A2F] focus:ring-[#1E3A2F]"
                     />
                     <div>
-                      <div className="text-xs font-bold text-white">Click Uzbekistan</div>
-                      <div className="text-[10px] text-stone-400">{t.cartClickDesc}</div>
+                      <div className="text-xs font-black text-stone-900">Click Uzbekistan</div>
+                      <div className="text-[10px] text-stone-500">{t.cartClickDesc}</div>
                     </div>
                   </div>
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">Click</span>
+                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Click</span>
                 </label>
 
                 {/* Payme */}
-                <label className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'PAYME' ? 'border-emerald-400 bg-emerald-500/15' : 'border-emerald-500/15 bg-black/30 hover:border-emerald-500/30'
-                }`}>
-                  <div className="flex items-center gap-2.5">
+                <label
+                  className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
+                    paymentMethod === 'PAYME'
+                      ? 'border-[#1E3A2F] bg-[#E8F0EB]/50'
+                      : 'border-stone-200 bg-[#FBF9F5] hover:border-stone-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
                     <input
                       type="radio"
                       name="payment"
                       checked={paymentMethod === 'PAYME'}
                       onChange={() => setPaymentMethod('PAYME')}
-                      className="text-emerald-500 focus:ring-emerald-400"
+                      className="text-[#1E3A2F] focus:ring-[#1E3A2F]"
                     />
                     <div>
-                      <div className="text-xs font-bold text-white">Payme Uzbekistan</div>
-                      <div className="text-[10px] text-stone-400">{t.cartPaymeDesc}</div>
+                      <div className="text-xs font-black text-stone-900">Payme Uzbekistan</div>
+                      <div className="text-[10px] text-stone-500">{t.cartPaymeDesc}</div>
                     </div>
                   </div>
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">Payme</span>
+                  <span className="text-[10px] font-bold text-cyan-600 bg-cyan-50 px-2 py-0.5 rounded-md">Payme</span>
+                </label>
+
+                {/* Test Mock Payment */}
+                <label
+                  className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
+                    paymentMethod === 'MOCK'
+                      ? 'border-[#1E3A2F] bg-[#E8F0EB]/50'
+                      : 'border-stone-200 bg-[#FBF9F5] hover:border-stone-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentMethod === 'MOCK'}
+                      onChange={() => setPaymentMethod('MOCK')}
+                      className="text-[#1E3A2F] focus:ring-[#1E3A2F]"
+                    />
+                    <div>
+                      <div className="text-xs font-black text-stone-900">{t.cartMockPayment}</div>
+                      <div className="text-[10px] text-stone-500">{t.cartMockDesc}</div>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold text-[#1E3A2F] bg-[#E8F0EB] px-2 py-0.5 rounded-md">Demo</span>
                 </label>
               </div>
             </div>
 
-            {/* User Check & Submit */}
-            {!user ? (
-              <div className="p-3 bg-amber-950/40 rounded-2xl border border-amber-500/30 text-xs text-amber-200 space-y-2">
-                <p className="font-bold">{t.navSignIn}</p>
-                <p className="text-[11px] text-amber-300/80">{t.ordersSubtitle}</p>
+            {/* Submit Action */}
+            <div className="pt-2">
+              {!user ? (
                 <a
                   href="/login?redirect=/checkout"
-                  className="btn-neon block text-center w-full py-2.5 rounded-xl text-xs font-black"
+                  className="btn-accent block text-center w-full py-3.5 rounded-2xl text-xs font-black shadow-md"
                 >
-                  {t.navSignIn}
+                  {t.authSignInBtn} ➔
                 </a>
-              </div>
-            ) : (
-              <button
-                onClick={handleCheckout}
-                disabled={loading}
-                className="btn-neon w-full py-3.5 px-4 rounded-2xl text-xs font-black shadow-xl flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading ? (
-                  <span>{t.cartProcessing}</span>
-                ) : (
-                  <>
-                    <span>{t.cartOrderButton} • {formatUZS(totalDiscounted)}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            )}
+              ) : (
+                <button
+                  disabled={loading}
+                  onClick={handleCheckout}
+                  className="btn-accent w-full py-3.5 px-4 rounded-2xl text-xs font-black shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>{t.cartProcessing}</span>
+                  ) : (
+                    <>
+                      <span>{t.cartConfirmAndPay}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
 
-            <div className="flex items-center justify-center gap-2 text-[10px] text-stone-400 pt-1">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>{t.safetyPoint4}</span>
+            <div className="flex items-center justify-center gap-2 text-[10px] text-stone-500">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#1E3A2F]" />
+              <span>{t.heroSafetyPledge} • SanQvaN 100%</span>
             </div>
           </div>
         </div>

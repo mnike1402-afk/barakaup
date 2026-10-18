@@ -21,7 +21,6 @@ export default function RegisterPage() {
   const [district, setDistrict] = useState('Andijon shahri');
   const [address, setAddress] = useState('');
 
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,11 +42,11 @@ export default function RegisterPage() {
     };
 
     if (role === 'SELLER') {
-      payload.businessName = businessName || `${name}'s Store`;
+      payload.businessName = businessName;
       payload.category = category;
       payload.city = city;
       payload.district = district;
-      payload.address = address || `${district}, ${city}`;
+      payload.address = address;
     }
 
     const res = await register(payload);
@@ -61,28 +60,28 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12 space-y-6">
+    <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-stone-900">
       <div className="text-center space-y-2">
-        <div className="w-14 h-14 rounded-3xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-green-600 text-stone-950 font-black text-2xl flex items-center justify-center mx-auto shadow-[0_0_25px_rgba(34,197,94,0.4)]">
+        <div className="w-14 h-14 rounded-3xl bg-[#E05638] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
           B
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
           {t.authSignUpTitle}
         </h1>
-        <p className="text-xs text-stone-400">
+        <p className="text-xs text-stone-600">
           {t.authSignUpSubtitle}
         </p>
       </div>
 
       {/* Role Toggle Tabs */}
-      <div className="grid grid-cols-2 p-1 bg-[#0E1811] rounded-2xl border border-emerald-500/25">
+      <div className="grid grid-cols-2 p-1 bg-white rounded-2xl border border-stone-200 shadow-xs">
         <button
           type="button"
           onClick={() => setRole('CUSTOMER')}
           className={`py-2 text-xs font-black rounded-xl flex items-center justify-center gap-2 transition-all ${
             role === 'CUSTOMER'
-              ? 'btn-neon shadow-md'
-              : 'text-stone-400 hover:text-white'
+              ? 'btn-accent shadow-sm'
+              : 'text-stone-600 hover:text-stone-900'
           }`}
         >
           <User className="w-3.5 h-3.5" />
@@ -93,8 +92,8 @@ export default function RegisterPage() {
           onClick={() => setRole('SELLER')}
           className={`py-2 text-xs font-black rounded-xl flex items-center justify-center gap-2 transition-all ${
             role === 'SELLER'
-              ? 'btn-neon shadow-md'
-              : 'text-stone-400 hover:text-white'
+              ? 'btn-accent shadow-sm'
+              : 'text-stone-600 hover:text-stone-900'
           }`}
         >
           <Store className="w-3.5 h-3.5" />
@@ -103,15 +102,15 @@ export default function RegisterPage() {
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs">
+        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs">
           {error}
         </div>
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="foodloop-card rounded-3xl p-6 border border-emerald-500/25 shadow-2xl space-y-4 bg-[#0E1811]">
+      <form onSubmit={handleSubmit} className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs space-y-4 bg-white text-stone-900">
         <div>
-          <label className="block text-xs font-bold text-stone-300 mb-1">
+          <label className="block text-xs font-bold text-stone-700 mb-1">
             {role === 'SELLER' ? t.authSellerManagerName : t.authName}
           </label>
           <input
@@ -120,73 +119,73 @@ export default function RegisterPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Aziz Rakhimov"
-            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-stone-300 mb-1">{t.authEmail}</label>
+          <label className="block text-xs font-bold text-stone-700 mb-1">{t.authEmail}</label>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="siz@barakaup.uz"
-            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-stone-300 mb-1">{t.authPhone}</label>
+          <label className="block text-xs font-bold text-stone-700 mb-1">{t.authPhone}</label>
           <input
             type="tel"
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+998 90 123 45 67"
-            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-stone-300 mb-1">{t.authPassword}</label>
+          <label className="block text-xs font-bold text-stone-700 mb-1">{t.authPassword}</label>
           <input
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+            className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
           />
         </div>
 
         {/* Business details if Seller */}
         {role === 'SELLER' && (
-          <div className="pt-3 border-t border-emerald-500/15 space-y-4">
-            <h3 className="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+          <div className="pt-3 border-t border-stone-100 space-y-4">
+            <h3 className="text-xs font-black text-[#1E3A2F] uppercase tracking-wider flex items-center gap-1.5">
               <Store className="w-3.5 h-3.5" />
               <span>{t.authStoreName}</span>
             </h3>
 
             <div>
-              <label className="block text-xs font-bold text-stone-300 mb-1">{t.authStoreName}</label>
+              <label className="block text-xs font-bold text-stone-700 mb-1">{t.authStoreName}</label>
               <input
                 type="text"
                 required
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="Safia Bakery"
-                className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+                placeholder="Andijon Tandir Nonvoyxonasi"
+                className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-bold text-stone-300 mb-1">{t.authCategory}</label>
+                <label className="block text-xs font-bold text-stone-700 mb-1">{t.authCategory}</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full border border-emerald-500/30 rounded-xl p-2 text-xs bg-[#060C08] text-white font-medium"
+                  className="w-full border border-stone-200 rounded-xl p-2 text-xs bg-[#FBF9F5] text-stone-900 font-medium"
                 >
                   <option value="Bakery">{t.categoryBakery}</option>
                   <option value="Cafe">{t.catDesserts}</option>
@@ -197,14 +196,14 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-300 mb-1">{t.authCity}</label>
+                <label className="block text-xs font-bold text-stone-700 mb-1">{t.authCity}</label>
                 <select
                   value={city}
                   onChange={(e) => {
                     setCity(e.target.value);
-                    setDistrict(CITIES_AND_DISTRICTS[e.target.value]?.[1] || 'Center');
+                    setDistrict(CITIES_AND_DISTRICTS[e.target.value]?.[1] || 'Andijon shahri');
                   }}
-                  className="w-full border border-emerald-500/30 rounded-xl p-2 text-xs bg-[#060C08] text-white font-medium"
+                  className="w-full border border-stone-200 rounded-xl p-2 text-xs bg-[#FBF9F5] text-stone-900 font-medium"
                 >
                   {Object.keys(CITIES_AND_DISTRICTS).map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -214,11 +213,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-stone-300 mb-1">{t.authDistrict}</label>
+              <label className="block text-xs font-bold text-stone-700 mb-1">{t.authDistrict}</label>
               <select
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                className="w-full border border-emerald-500/30 rounded-xl p-2 text-xs bg-[#060C08] text-white font-medium"
+                className="w-full border border-stone-200 rounded-xl p-2 text-xs bg-[#FBF9F5] text-stone-900 font-medium"
               >
                 {(CITIES_AND_DISTRICTS[city] || []).filter((d) => d !== 'All Districts').map((d) => (
                   <option key={d} value={d}>{d}</option>
@@ -227,14 +226,14 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-stone-300 mb-1">{t.authAddress}</label>
+              <label className="block text-xs font-bold text-stone-700 mb-1">{t.authAddress}</label>
               <input
                 type="text"
                 required
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Shahrisabz ko'chasi 42"
-                className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+                placeholder="Bobur shoh ko‘chasi 12"
+                className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
               />
             </div>
           </div>
@@ -243,20 +242,19 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="btn-neon w-full py-3 rounded-2xl text-xs font-black shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+          className="btn-accent w-full py-3 rounded-2xl text-xs font-black shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {loading ? <span>{t.authSigningUp}</span> : <span>{t.authSignUpBtn}</span>}
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
-      <p className="text-center text-xs text-stone-400">
+      <p className="text-center text-xs text-stone-500">
         {t.authHaveAccount}{' '}
-        <a href="/login" className="font-bold text-emerald-400 hover:underline">
+        <a href="/login" className="font-bold text-[#E05638] hover:underline">
           {t.authSignInBtn}
         </a>
       </p>
     </div>
   );
 }
-

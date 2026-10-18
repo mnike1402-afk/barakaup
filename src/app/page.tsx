@@ -1,34 +1,31 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { logger } from '@/lib/logger';
+import React, { useState, useEffect } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
 import {
   Sparkles,
   ShoppingBag,
   ArrowRight,
   ShieldCheck,
-  Clock,
   MapPin,
-  Leaf,
-  Store,
-  Star,
-  CheckCircle2,
-  TrendingDown,
-  Navigation,
+  Clock,
   Search,
+  Star,
   ChevronRight,
+  TrendingDown,
+  Store,
+  CheckCircle2,
+  Heart,
   Plus,
-  Minus,
+  Check,
+  AlertCircle,
 } from 'lucide-react';
-import { formatUZS } from '@/lib/pricing';
-import { useCart } from '@/context/CartContext';
-import { useLanguage } from '@/context/LanguageContext';
-import { useFavorites } from '@/context/FavoritesContext';
-import { useToast } from '@/context/ToastContext';
 import { sound } from '@/lib/sound';
-import PickupCountdown from '@/components/PickupCountdown';
 import StoreMap from '@/components/StoreMap';
-import { Heart } from 'lucide-react';
+import PickupCountdown from '@/components/PickupCountdown';
+import { useFavorites } from '@/context/FavoritesContext';
 
 interface ListingItem {
   id: string;
@@ -44,37 +41,36 @@ interface ListingItem {
   pickupEnd: string;
   imageUrl?: string;
   allergens?: string;
+  dietaryTags?: string;
   business: {
     id: string;
     businessName: string;
-    category: string;
-    district: string;
     city: string;
+    district: string;
     address: string;
   };
 }
 
 const CATEGORY_ITEMS = [
-  { key: 'all', icon: '✨', fallbackImg: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=300&q=80' },
-  { key: 'bakery', icon: '🥐', fallbackImg: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=300&q=80' },
-  { key: 'meals', icon: '🍲', fallbackImg: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80' },
-  { key: 'fruits', icon: '🥗', fallbackImg: 'https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=300&q=80' },
-  { key: 'drinks', icon: '🥤', fallbackImg: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=300&q=80' },
-  { key: 'dairy', icon: '🥛', fallbackImg: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=300&q=80' },
+  { key: 'all', icon: '🍽️' },
+  { key: 'bakery', icon: '🥐' },
+  { key: 'meals', icon: '🍲' },
+  { key: 'fruits', icon: '🍎' },
+  { key: 'drinks', icon: '🧃' },
+  { key: 'dairy', icon: '🧀' },
 ];
 
 export default function HomePage() {
-  const [featuredListings, setFeaturedListings] = useState<ListingItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [addedId, setAddedId] = useState<string | null>(null);
-
-  const { addItem } = useCart();
   const { t, language } = useLanguage();
+  const { addItem, items } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [featuredListings, setFeaturedListings] = useState<ListingItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadDeals() {
@@ -84,8 +80,8 @@ export default function HomePage() {
           const data = await res.json();
           setFeaturedListings(data.listings || []);
         }
-      } catch (e) {
-        logger.error('Failed to load featured listings', e);
+      } catch {
+        // Fallback gracefully
       } finally {
         setLoading(false);
       }
@@ -93,19 +89,17 @@ export default function HomePage() {
     loadDeals();
   }, []);
 
-  const getQty = (id: string) => quantities[id] || 1;
-
-  const changeQty = (id: string, delta: number, max: number) => {
-    setQuantities((prev) => {
-      const current = prev[id] || 1;
-      const next = Math.max(1, Math.min(max, current + delta));
-      return { ...prev, [id]: next };
-    });
+  const formatUZS = (val: number) => {
+    return new Intl.NumberFormat('uz-UZ').format(val) + " so'm";
   };
 
-  const handleAddToCart = (listing: ListingItem) => {
+  const getQty = (listingId: string) => {
+    const item = items.find((i) => i.listingId === listingId);
+    return item ? item.quantity : 0;
+  };
+
+  const handleAddToCart = (listing: ListingItem, qty: number = 1) => {
     sound.playPop();
-    const qty = getQty(listing.id);
     addItem(
       {
         listingId: listing.id,
@@ -144,7 +138,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-12 pb-16">
-      {/* Top Search Bar & Location (matching mobile/web reference header) */}
+      {/* Top Search Bar */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <form
           onSubmit={(e) => {
@@ -153,35 +147,31 @@ export default function HomePage() {
           }}
           className="relative flex items-center"
         >
-          <Search className="w-5 h-5 text-emerald-400 absolute left-4 pointer-events-none" />
+          <Search className="w-5 h-5 text-[#1E3A2F] absolute left-4 pointer-events-none" />
           <input
             type="text"
             placeholder={t.heroSearchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-28 py-3.5 bg-[#0E1811] border border-emerald-500/25 rounded-2xl text-sm text-white placeholder-stone-400 focus:outline-hidden focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 shadow-lg"
+            className="w-full pl-12 pr-28 py-3.5 bg-white border border-[#E8E3D9] rounded-2xl text-sm text-stone-900 placeholder-stone-400 focus:outline-hidden focus:border-[#1E3A2F] focus:ring-2 focus:ring-[#1E3A2F]/10 shadow-xs"
           />
           <button
             type="submit"
-            className="absolute right-2 btn-neon px-4 py-2 rounded-xl text-xs font-black"
+            className="absolute right-2 btn-accent px-4 py-2 rounded-xl text-xs font-black"
           >
             {t.searchBtn}
           </button>
         </form>
       </section>
 
-      {/* Hero Promo Banner (matching reference card "Bugungi chegirmalar 50% gacha") */}
+      {/* Hero Promo Banner (Warm Forest Green & Saffron Accent) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c2415] via-[#091A0F] to-[#060C08] border border-emerald-500/30 p-6 sm:p-10 shadow-2xl">
-          {/* Ambient Glow */}
-          <div className="absolute -top-20 -right-20 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
+        <div className="relative overflow-hidden rounded-3xl bg-[#1E3A2F] border border-[#2A4E40] p-6 sm:p-10 shadow-lg text-white">
           <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
             {/* Left text */}
             <div className="md:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black tracking-wide">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[#F59E0B] text-xs font-black tracking-wide">
+                <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span>{t.heroDiscount}</span>
               </div>
 
@@ -189,14 +179,14 @@ export default function HomePage() {
                 {t.heroTitle}
               </h1>
 
-              <p className="text-stone-300 text-sm sm:text-base max-w-xl leading-relaxed">
+              <p className="text-[#E8F0EB] text-sm sm:text-base max-w-xl leading-relaxed">
                 {t.heroSubtitle}
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <a
                   href="/marketplace"
-                  className="btn-neon inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-black shadow-xl"
+                  className="btn-accent inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-black shadow-md"
                 >
                   <span>{t.heroCta}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -204,34 +194,34 @@ export default function HomePage() {
 
                 <a
                   href="/map"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#0E1811] hover:bg-[#15241b] text-stone-200 border border-emerald-500/30 text-xs font-bold transition-all shadow-md"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/15 hover:bg-white/20 text-white border border-white/25 text-xs font-bold transition-all"
                 >
-                  <MapPin className="w-4 h-4 text-emerald-400" />
+                  <MapPin className="w-4 h-4 text-[#F59E0B]" />
                   <span>{t.navMap}</span>
                 </a>
               </div>
             </div>
 
-            {/* Right Food Visual Card */}
+            {/* Right Visual Card */}
             <div className="md:col-span-5 relative">
-              <div className="relative mx-auto max-w-sm rounded-3xl overflow-hidden border border-emerald-500/30 shadow-2xl bg-[#0E1811] group">
+              <div className="relative mx-auto max-w-sm rounded-3xl overflow-hidden border border-white/20 shadow-2xl bg-[#142820] group">
                 <img
                   src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80"
-                  alt="FoodLoop Fresh Bowl"
+                  alt="Fresh Surplus Meals"
                   className="w-full h-56 sm:h-64 object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-3 right-3 bg-emerald-500 text-stone-950 font-black text-xs px-3 py-1 rounded-full shadow-lg">
+                <div className="absolute top-3 right-3 bg-[#E05638] text-white font-black text-xs px-3 py-1 rounded-full shadow-md">
                   -50%
                 </div>
                 <div className="p-4 space-y-1">
-                  <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-black text-[#F59E0B] uppercase tracking-widest">
                     {language === 'ru' ? 'СВЕЖИЕ СКИДКИ' : language === 'uz' ? 'YANGI CHEGIRMA' : 'FRESH DROPS'}
                   </span>
                   <h3 className="font-bold text-white text-base">
                     {language === 'ru' ? 'Выбор дня • Свежие блюда с кухни' : language === 'uz' ? "Sog'lom tanlov • Yangi taomlar to'plami" : 'Chef\'s Pick • Fresh Kitchen Surplus'}
                   </h3>
-                  <p className="text-xs text-stone-400">
-                    {language === 'ru' ? 'Партнеры: Safia, Breadly, Chustiy Osh' : language === 'uz' ? 'Hamkorlar: Safia, Breadly, Chustiy Osh' : 'Partners: Safia, Breadly, Chustiy Osh'}
+                  <p className="text-xs text-[#C5D3CC]">
+                    {language === 'ru' ? 'Партнеры: Andijon Tandir, Bobur Osh, Vodiy Shirinliklari' : 'Hamkorlar: Andijon Tandir, Bobur Osh, Vodiy Shirinliklari'}
                   </p>
                 </div>
               </div>
@@ -240,15 +230,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Categories Grid (matching reference UI "Kategoriyalar") */}
+      {/* Categories Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight flex items-center gap-2">
             <span>{t.categoriesTitle}</span>
           </h2>
           <a
             href="/marketplace"
-            className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+            className="text-xs font-bold text-[#1E3A2F] hover:text-[#E05638] flex items-center gap-1 transition-colors"
           >
             <span>{t.popularAll}</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -277,11 +267,11 @@ export default function HomePage() {
                 onClick={() => setSelectedCategory(item.key)}
                 className={`p-3 sm:p-4 rounded-2xl flex flex-col items-center justify-center gap-2 border transition-all text-center group ${
                   isSelected
-                    ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-[0_0_15px_rgba(34,197,94,0.3)] scale-[1.02]'
-                    : 'bg-[#0E1811] border-emerald-500/20 text-stone-300 hover:border-emerald-500/40 hover:bg-[#14241a]'
+                    ? 'bg-[#1E3A2F] border-[#1E3A2F] text-white shadow-md scale-[1.02]'
+                    : 'bg-white border-[#E8E3D9] text-stone-800 hover:border-[#1E3A2F] hover:bg-[#F5F1E9] shadow-xs'
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-black/40 border border-emerald-500/20 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-[#FBF9F5] border border-stone-200 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
                   {item.icon}
                 </div>
                 <span className="text-xs font-bold tracking-tight line-clamp-1">
@@ -293,22 +283,22 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured & Most Popular Deals (matching reference "Eng mashhur mahsulotlar") */}
+      {/* Featured Deals Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-1.5 text-[#1E3A2F] text-xs font-bold uppercase tracking-wider mb-1">
+              <Sparkles className="w-3.5 h-3.5 text-[#E05638]" />
               <span>{t.popularSubtitle}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
               {t.popularTitle}
             </h2>
           </div>
 
           <a
             href="/marketplace"
-            className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-400 hover:text-emerald-300 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-black text-[#1E3A2F] hover:text-[#E05638] transition-colors"
           >
             <span>{t.popularAll}</span>
             <ChevronRight className="w-4 h-4" />
@@ -320,9 +310,19 @@ export default function HomePage() {
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-80 rounded-3xl bg-[#0E1811] animate-pulse border border-emerald-500/20"
+                className="h-80 rounded-3xl skeleton-pulse border border-[#E8E3D9]"
               />
             ))}
+          </div>
+        ) : featuredListings.length === 0 ? (
+          <div className="foodloop-card p-10 text-center rounded-3xl space-y-3 bg-white border border-[#E8E3D9]">
+            <AlertCircle className="w-10 h-10 text-stone-400 mx-auto" />
+            <h3 className="text-base font-bold text-stone-800">
+              {language === 'ru' ? 'Сейчас нет активных предложений' : 'Hozircha faol takliflar yo‘q'}
+            </h3>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+              {language === 'ru' ? 'Загляните позже, когда рестораны и пекарни обновят вечерние излишки.' : 'Restoran va novvoyxonalar kechki ortiqcha taomlarni joylaganda tekshiring.'}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -331,10 +331,10 @@ export default function HomePage() {
               return (
                 <div
                   key={listing.id}
-                  className="foodloop-card rounded-3xl flex flex-col overflow-hidden group border border-emerald-500/25 bg-[#0E1811]"
+                  className="foodloop-card rounded-3xl flex flex-col overflow-hidden group border border-[#E8E3D9] bg-white shadow-xs hover:shadow-md transition-all"
                 >
                   {/* Food Image & Floating Badges */}
-                  <div className="relative h-48 bg-black/40 overflow-hidden">
+                  <div className="relative h-48 bg-stone-100 overflow-hidden">
                     <img
                       src={
                         listing.imageUrl ||
@@ -354,128 +354,108 @@ export default function HomePage() {
                         }}
                         className={`p-2 rounded-full backdrop-blur-md border transition-all ${
                           isFavorite(listing.id)
-                            ? 'bg-rose-500 text-white border-rose-400 shadow-[0_0_15px_rgba(244,63,94,0.5)]'
-                            : 'bg-black/60 text-stone-300 border-white/20 hover:text-rose-400'
+                            ? 'bg-[#E05638] text-white border-[#E05638] shadow-md'
+                            : 'bg-white/80 text-stone-600 border-stone-200 hover:text-[#E05638]'
                         }`}
                         title="Sevimlilarga qo'shish"
                       >
                         <Heart className={`w-3.5 h-3.5 ${isFavorite(listing.id) ? 'fill-current' : ''}`} />
                       </button>
-                      <div className="bg-emerald-500 text-stone-950 font-black text-xs px-2.5 py-1 rounded-full shadow-[0_0_12px_rgba(34,197,94,0.5)] flex items-center gap-1">
-                        <TrendingDown className="w-3 h-3" />
+                      <div className="badge-discount text-xs flex items-center gap-1 shadow-sm">
+                        <TrendingDown className="w-3.5 h-3.5" />
                         <span>-{listing.discountPercentage}%</span>
                       </div>
                     </div>
 
                     {listing.listingType === 'SURPRISE_BOX' && (
-                      <div className="absolute top-3 left-3 bg-amber-400 text-stone-950 font-black text-[10px] px-2.5 py-1 rounded-full shadow-md z-10">
+                      <div className="absolute top-3 left-3 bg-[#D97706] text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md z-10">
                         Surprise Box 🎁
                       </div>
                     )}
 
-                    {/* Pickup time banner & Live Countdown */}
                     <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
-                      <div className="bg-black/80 backdrop-blur-md text-stone-200 text-[10px] font-semibold px-2 py-0.5 rounded-lg flex items-center gap-1 border border-white/10">
-                        <Clock className="w-3 h-3 text-emerald-400" />
+                      <div className="bg-white/90 backdrop-blur-md text-stone-800 text-[10px] font-semibold px-2 py-0.5 rounded-lg flex items-center gap-1 border border-stone-200 shadow-xs">
+                        <Clock className="w-3 h-3 text-[#1E3A2F]" />
                         <span>{t.cardPickup}: {formatPickupWindow(listing.pickupStart, listing.pickupEnd)}</span>
                       </div>
                       <PickupCountdown pickupStart={listing.pickupStart} pickupEnd={listing.pickupEnd} compact />
                     </div>
                   </div>
 
-                  {/* Body Content */}
+                  {/* Card Body */}
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1.5">
-                      {/* Rating & Distance */}
-                      <div className="flex items-center justify-between text-[11px] text-stone-400">
-                        <div className="flex items-center gap-1 text-amber-300 font-black">
-                          <Star className="w-3 h-3 fill-amber-300" />
-                          <span>4.8 (46)</span>
-                        </div>
-                        <span className="flex items-center gap-1 truncate max-w-[130px]">
-                          <Navigation className="w-2.5 h-2.5 text-emerald-400" />
-                          {listing.business.district} • 0.8 km
+                    <div>
+                      <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
+                        <span className="font-bold text-[#1E3A2F] bg-[#E8F0EB] px-2 py-0.5 rounded-md text-[10px]">
+                          {listing.category}
+                        </span>
+                        <span className="truncate max-w-[130px] text-[11px] font-medium text-stone-600">
+                          {listing.business.businessName}
                         </span>
                       </div>
 
-                      {/* Store name */}
-                      <p className="text-[10px] uppercase font-bold text-emerald-400/80 tracking-wider">
-                        {listing.business.businessName}
-                      </p>
-
-                      {/* Title */}
                       <a href={`/listing/${listing.id}`}>
-                        <h3 className="font-extrabold text-white text-base group-hover:text-emerald-400 transition-colors line-clamp-1">
+                        <h3 className="font-extrabold text-stone-900 text-base group-hover:text-[#1E3A2F] transition-colors line-clamp-1">
                           {listing.title}
                         </h3>
                       </a>
 
-                      <p className="text-xs text-stone-400 line-clamp-2">
+                      <p className="text-xs text-stone-600 line-clamp-2 mt-1">
                         {listing.description}
                       </p>
                     </div>
 
-                    {/* Price & Quantity & Add to Cart */}
-                    <div className="pt-3 border-t border-emerald-500/15 space-y-2">
-                      <div className="flex items-baseline justify-between">
-                        <div>
-                          <span className="text-xs text-stone-500 line-through mr-1.5">
-                            {formatUZS(listing.originalPrice)}
-                          </span>
-                          <span className="text-base font-black text-emerald-400">
-                            {formatUZS(listing.discountedPrice)}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-stone-400">
-                          {t.cardStock}: {listing.quantity} {t.cardPortions}
+                    {/* Stock remaining & Rating */}
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-stone-100">
+                      <span className="text-stone-500 font-medium">
+                        {t.cardStock}{' '}
+                        <span className="text-[#E05638] font-bold">
+                          {listing.quantity} {t.cardPortions}
                         </span>
-                      </div>
+                      </span>
 
-                      <div className="flex items-center gap-2">
-                        {/* Quantity Counter */}
-                        <div className="flex items-center border border-emerald-500/30 rounded-xl bg-black/40 text-xs">
-                          <button
-                            type="button"
-                            onClick={() => changeQty(listing.id, -1, listing.quantity)}
-                            className="px-2.5 py-1.5 text-stone-400 hover:text-white"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <span className="px-1 text-white font-black text-xs">
-                            {currentQty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => changeQty(listing.id, 1, listing.quantity)}
-                            className="px-2.5 py-1.5 text-stone-400 hover:text-white"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
+                      <div className="flex items-center gap-1 text-[#D97706] font-bold text-[11px]">
+                        <Star className="w-3.5 h-3.5 fill-current" />
+                        <span>4.9</span>
+                      </div>
+                    </div>
+
+                    {/* Pricing & Add To Cart Button */}
+                    <div className="flex items-center justify-between pt-2">
+                      <div>
+                        <div className="text-base font-black text-[#1E3A2F]">
+                          {formatUZS(listing.discountedPrice)}
                         </div>
-
-                        {/* Add to Cart Button */}
-                        <button
-                          type="button"
-                          onClick={() => handleAddToCart(listing)}
-                          className={`flex-1 py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-md ${
-                            addedId === listing.id
-                              ? 'bg-emerald-600 text-white'
-                              : 'btn-neon'
-                          }`}
-                        >
-                          {addedId === listing.id ? (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>{t.cardAdded}</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>{t.cardAddToCart}</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="text-[11px] text-stone-400 line-through">
+                          {formatUZS(listing.originalPrice)}
+                        </div>
                       </div>
+
+                      <button
+                        onClick={() => handleAddToCart(listing, 1)}
+                        className={`text-xs font-black px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-sm ${
+                          addedId === listing.id
+                            ? 'bg-[#1E3A2F] text-white'
+                            : 'btn-accent'
+                        }`}
+                      >
+                        {addedId === listing.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>{t.cardAdded}</span>
+                          </>
+                        ) : currentQty > 0 ? (
+                          <>
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>+{currentQty}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>{t.cardAddToCart}</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -485,61 +465,57 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* Interactive Map Showcase Section (matching screen 5 of reference) */}
+      {/* Interactive Map Showcase Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
-              <MapPin className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-1.5 text-[#1E3A2F] text-xs font-bold uppercase tracking-wider mb-1">
+              <MapPin className="w-3.5 h-3.5 text-[#E05638]" />
               <span>{language === 'ru' ? 'Карта заведений Андижана' : language === 'uz' ? 'Andijon shahri va viloyati xaritasi' : 'Andijan Store Map'}</span>
-
             </div>
-            <h2 className="text-2xl font-black text-white tracking-tight">
+            <h2 className="text-2xl font-black text-stone-900 tracking-tight">
               {t.mapTitle}
             </h2>
           </div>
           <a
             href="/map"
-            className="btn-neon text-xs font-black px-4 py-2 rounded-xl"
+            className="btn-accent text-xs font-black px-4 py-2 rounded-xl"
           >
             {language === 'ru' ? 'Открыть карту' : language === 'uz' ? 'Katta xarita' : 'Full Map'}
           </a>
         </div>
 
-        <div className="foodloop-card rounded-3xl p-4 shadow-2xl">
+        <div className="overflow-hidden rounded-3xl border border-[#E8E3D9] shadow-md bg-white">
           <StoreMap />
         </div>
       </section>
 
-      {/* Brand & Eco Slogan Banners (matching bottom of reference image) */}
+      {/* Brand & Eco Slogan Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-gradient-to-br from-[#0c2616] via-[#091A0F] to-[#060C08] border border-emerald-500/30 p-8 sm:p-12 text-center space-y-6 shadow-2xl relative overflow-hidden">
-          {/* Ambient Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
+        <div className="rounded-3xl bg-[#F5F1E9] border border-[#E8E3D9] p-8 sm:p-12 text-center space-y-6 shadow-sm relative overflow-hidden">
           <div className="space-y-2 relative z-10">
-            <span className="text-emerald-400 font-black text-xs uppercase tracking-widest bg-emerald-950/80 px-3 py-1 rounded-full border border-emerald-500/30">
+            <span className="text-[#1E3A2F] font-black text-xs uppercase tracking-widest bg-[#E8F0EB] px-3 py-1 rounded-full border border-stone-200">
               {t.ecoTitle}
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-white italic tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-black text-stone-900 italic tracking-tight">
               &ldquo;{t.sloganTitle}&rdquo;
             </h2>
-            <p className="text-stone-300 text-sm max-w-xl mx-auto">
+            <p className="text-stone-600 text-sm max-w-xl mx-auto">
               {t.sloganSubtext}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2 relative z-10">
-            <div className="px-4 py-2 rounded-2xl bg-black/40 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
+            <div className="px-4 py-2 rounded-2xl bg-white border border-[#E8E3D9] text-[#1E3A2F] font-bold text-xs flex items-center gap-2 shadow-xs">
+              <Sparkles className="w-4 h-4 text-[#E05638]" />
               <span>{t.sloganPillEco}</span>
             </div>
-            <div className="px-4 py-2 rounded-2xl bg-black/40 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <div className="px-4 py-2 rounded-2xl bg-white border border-[#E8E3D9] text-[#1E3A2F] font-bold text-xs flex items-center gap-2 shadow-xs">
+              <ShieldCheck className="w-4 h-4 text-[#1E3A2F]" />
               <span>{t.sloganPillQuality}</span>
             </div>
-            <div className="px-4 py-2 rounded-2xl bg-black/40 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center gap-2">
-              <Store className="w-4 h-4 text-emerald-400" />
+            <div className="px-4 py-2 rounded-2xl bg-white border border-[#E8E3D9] text-[#1E3A2F] font-bold text-xs flex items-center gap-2 shadow-xs">
+              <Store className="w-4 h-4 text-[#D97706]" />
               <span>{t.sloganPillLocal}</span>
             </div>
           </div>
@@ -549,47 +525,47 @@ export default function HomePage() {
       {/* How It Works (3 Steps) */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center space-y-2">
-          <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">
+          <span className="text-xs font-bold text-[#1E3A2F] uppercase tracking-widest">
             {t.howItWorksSubtitle}
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-white">
+          <h2 className="text-2xl sm:text-3xl font-black text-stone-900">
             {t.howItWorksTitle}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="foodloop-card p-6 rounded-3xl border border-emerald-500/20 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-stone-950 font-black text-xl flex items-center justify-center shadow-lg">
+          <div className="foodloop-card p-6 rounded-3xl border border-[#E8E3D9] bg-white space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#1E3A2F] text-white font-black text-xl flex items-center justify-center shadow-md">
               1
             </div>
-            <h3 className="font-extrabold text-white text-base">
+            <h3 className="font-extrabold text-stone-900 text-base">
               {t.step1Title}
             </h3>
-            <p className="text-xs text-stone-400 leading-relaxed">
+            <p className="text-xs text-stone-600 leading-relaxed">
               {t.step1Desc}
             </p>
           </div>
 
-          <div className="foodloop-card p-6 rounded-3xl border border-emerald-500/20 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-stone-950 font-black text-xl flex items-center justify-center shadow-lg">
+          <div className="foodloop-card p-6 rounded-3xl border border-[#E8E3D9] bg-white space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#1E3A2F] text-white font-black text-xl flex items-center justify-center shadow-md">
               2
             </div>
-            <h3 className="font-extrabold text-white text-base">
+            <h3 className="font-extrabold text-stone-900 text-base">
               {t.step2Title}
             </h3>
-            <p className="text-xs text-stone-400 leading-relaxed">
+            <p className="text-xs text-stone-600 leading-relaxed">
               {t.step2Desc}
             </p>
           </div>
 
-          <div className="foodloop-card p-6 rounded-3xl border border-emerald-500/20 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-stone-950 font-black text-xl flex items-center justify-center shadow-lg">
+          <div className="foodloop-card p-6 rounded-3xl border border-[#E8E3D9] bg-white space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#1E3A2F] text-white font-black text-xl flex items-center justify-center shadow-md">
               3
             </div>
-            <h3 className="font-extrabold text-white text-base">
+            <h3 className="font-extrabold text-stone-900 text-base">
               {t.step3Title}
             </h3>
-            <p className="text-xs text-stone-400 leading-relaxed">
+            <p className="text-xs text-stone-600 leading-relaxed">
               {t.step3Desc}
             </p>
           </div>
@@ -598,9 +574,9 @@ export default function HomePage() {
 
       {/* Safety Pledge Banner */}
       <section id="safety" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-[#09150D] border border-emerald-500/30 p-8 sm:p-10 space-y-4 shadow-xl">
-          <div className="inline-flex items-center gap-2 bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 text-xs font-black px-3 py-1 rounded-full">
-            <ShieldCheck className="w-4 h-4" />
+        <div className="rounded-3xl bg-[#1E3A2F] border border-[#2A4E40] p-8 sm:p-10 space-y-4 shadow-lg text-white">
+          <div className="inline-flex items-center gap-2 bg-white/15 border border-white/20 text-[#F59E0B] text-xs font-black px-3 py-1 rounded-full">
+            <ShieldCheck className="w-4 h-4 text-[#F59E0B]" />
             <span>{language === 'ru' ? 'СТАНДАРТ БЕЗОПАСНОСТИ BARAKAUP' : language === 'uz' ? 'BARAKA XAVFSIZLIK STANDARTI' : 'BARAKAUP FOOD SAFETY STANDARD'}</span>
           </div>
 
@@ -608,25 +584,25 @@ export default function HomePage() {
             {t.safetyTitle}
           </h3>
 
-          <p className="text-xs sm:text-sm text-stone-300 leading-relaxed max-w-3xl">
+          <p className="text-xs sm:text-sm text-[#E8F0EB] leading-relaxed max-w-3xl">
             {t.safetyDesc}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#E8F0EB] font-semibold">
+              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
               <span>{t.safetyPoint1}</span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#E8F0EB] font-semibold">
+              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
               <span>{t.safetyPoint2}</span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#E8F0EB] font-semibold">
+              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
               <span>{t.safetyPoint3}</span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#E8F0EB] font-semibold">
+              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
               <span>{t.safetyPoint4}</span>
             </div>
           </div>

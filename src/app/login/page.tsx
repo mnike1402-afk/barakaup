@@ -39,87 +39,87 @@ function LoginForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12 space-y-6">
+    <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-stone-900">
       <div className="text-center space-y-2">
-        <div className="w-14 h-14 rounded-3xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-green-600 text-stone-950 font-black text-2xl flex items-center justify-center mx-auto shadow-[0_0_25px_rgba(34,197,94,0.4)]">
+        <div className="w-14 h-14 rounded-3xl bg-[#E05638] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
           B
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
           {t.authSignInTitle}
         </h1>
-        <p className="text-xs text-stone-400">
+        <p className="text-xs text-stone-600">
           {t.authSignInSubtitle}
         </p>
       </div>
 
       {/* Demo Credentials Quick Buttons */}
-      <div className="bg-[#0E1811] border border-emerald-500/30 rounded-3xl p-4 space-y-2.5 shadow-xl">
-        <div className="flex items-center gap-1.5 text-xs font-black text-emerald-400">
-          <Sparkles className="w-4 h-4" />
+      <div className="bg-white border border-[#E8E3D9] rounded-3xl p-4 space-y-2.5 shadow-xs">
+        <div className="flex items-center gap-1.5 text-xs font-black text-[#1E3A2F]">
+          <Sparkles className="w-4 h-4 text-[#E05638]" />
           <span>{t.authDemoQuickTitle}</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => fillDemo('customer@barakaup.uz')}
-            className="p-2.5 bg-black/40 rounded-2xl border border-emerald-500/20 hover:border-emerald-400 text-[11px] font-bold text-stone-200 text-center hover:bg-emerald-950/40 transition-all"
+            className="p-2.5 bg-[#FBF9F5] rounded-2xl border border-stone-200 hover:border-[#1E3A2F] text-[11px] font-bold text-stone-700 text-center transition-all"
           >
-            <User className="w-3.5 h-3.5 mx-auto text-emerald-400 mb-1" />
+            <User className="w-3.5 h-3.5 mx-auto text-[#1E3A2F] mb-1" />
             {t.authCustomerDemo}
           </button>
           <button
             type="button"
             onClick={() => fillDemo('seller@safia.uz')}
-            className="p-2.5 bg-black/40 rounded-2xl border border-emerald-500/20 hover:border-emerald-400 text-[11px] font-bold text-stone-200 text-center hover:bg-emerald-950/40 transition-all"
+            className="p-2.5 bg-[#FBF9F5] rounded-2xl border border-stone-200 hover:border-[#1E3A2F] text-[11px] font-bold text-stone-700 text-center transition-all"
           >
-            <Store className="w-3.5 h-3.5 mx-auto text-emerald-400 mb-1" />
+            <Store className="w-3.5 h-3.5 mx-auto text-[#E05638] mb-1" />
             {t.authSellerDemo}
           </button>
           <button
             type="button"
             onClick={() => fillDemo('admin@barakaup.uz')}
-            className="p-2.5 bg-black/40 rounded-2xl border border-emerald-500/20 hover:border-emerald-400 text-[11px] font-bold text-stone-200 text-center hover:bg-emerald-950/40 transition-all"
+            className="p-2.5 bg-[#FBF9F5] rounded-2xl border border-stone-200 hover:border-[#1E3A2F] text-[11px] font-bold text-stone-700 text-center transition-all"
           >
-            <ShieldCheck className="w-3.5 h-3.5 mx-auto text-purple-400 mb-1" />
+            <ShieldCheck className="w-3.5 h-3.5 mx-auto text-purple-700 mb-1" />
             {t.authAdminDemo}
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs">
+        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs">
           {error}
         </div>
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="foodloop-card rounded-3xl p-6 border border-emerald-500/25 shadow-2xl space-y-4 bg-[#0E1811]">
+      <form onSubmit={handleSubmit} className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs space-y-4 bg-white text-stone-900">
         <div>
-          <label className="block text-xs font-bold text-stone-300 mb-1">{t.authEmail}</label>
+          <label className="block text-xs font-bold text-stone-700 mb-1">{t.authEmail}</label>
           <div className="relative">
-            <Mail className="w-4 h-4 text-emerald-400 absolute left-3.5 top-3" />
+            <Mail className="w-4 h-4 text-[#1E3A2F] absolute left-3.5 top-3" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="siz@barakaup.uz"
-              className="w-full pl-10 pr-3 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+              className="w-full pl-10 pr-3 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-stone-300 mb-1">{t.authPassword}</label>
+          <label className="block text-xs font-bold text-stone-700 mb-1">{t.authPassword}</label>
           <div className="relative">
-            <Lock className="w-4 h-4 text-emerald-400 absolute left-3.5 top-3" />
+            <Lock className="w-4 h-4 text-[#1E3A2F] absolute left-3.5 top-3" />
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full pl-10 pr-3 py-2.5 text-xs rounded-2xl bg-[#060C08] text-white border border-emerald-500/30 focus:outline-hidden focus:border-emerald-400"
+              className="w-full pl-10 pr-3 py-2.5 text-xs rounded-2xl bg-[#FBF9F5] text-stone-900 border border-stone-200 focus:outline-hidden focus:border-[#1E3A2F]"
             />
           </div>
         </div>
@@ -127,16 +127,16 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="btn-neon w-full py-3 rounded-2xl text-xs font-black shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+          className="btn-accent w-full py-3 rounded-2xl text-xs font-black shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {loading ? <span>{t.authSigningIn}</span> : <span>{t.authSignInBtn}</span>}
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
-      <p className="text-center text-xs text-stone-400">
+      <p className="text-center text-xs text-stone-500">
         {t.authNoAccount}{' '}
-        <a href="/register" className="font-bold text-emerald-400 hover:underline">
+        <a href="/register" className="font-bold text-[#E05638] hover:underline">
           {t.authSignUpBtn}
         </a>
       </p>
@@ -146,9 +146,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="text-center py-20 text-xs text-stone-400">Loading...</div>}>
+    <Suspense fallback={<div className="text-center py-20 text-xs text-stone-500">Loading...</div>}>
       <LoginForm />
     </Suspense>
   );
 }
-

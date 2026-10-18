@@ -1,122 +1,136 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { formatUZS } from '@/lib/pricing';
-import { logger } from '@/lib/logger';
 import {
   Store,
   DollarSign,
   ShoppingBag,
   TrendingUp,
-  Clock,
-  ShieldCheck,
-  Plus,
   PackageCheck,
+  Plus,
+  ArrowRight,
+  ShieldCheck,
   CheckCircle2,
   AlertCircle,
+  Clock,
+  Sparkles,
 } from 'lucide-react';
+import { sound } from '@/lib/sound';
 
 interface SellerAnalytics {
   businessName: string;
   totalRevenue: number;
-  mealsRescued: number;
-  ordersSummary: {
-    total: number;
-    collected: number;
-    pending: number;
-    ready: number;
-    cancelled: number;
-  };
-  inventorySummary: {
-    activeListings: number;
-    totalStock: number;
-  };
+  totalMealsRescued: number;
+  activeListingsCount: number;
+  pendingOrdersCount: number;
 }
 
 export default function SellerDashboardPage() {
-  const { user, loading: authLoading } = useAuth();
-  const { t } = useLanguage();
+  const { user } = useAuth();
+  const { t, language } = useLanguage();
+
   const [analytics, setAnalytics] = useState<SellerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Quick pickup verification form
+  // Quick verify code desk state
   const [code, setCode] = useState('');
   const [verifying, setVerifying] = useState(false);
-  const [verifyResult, setVerifyResult] = useState<{ success: boolean; message: string } | null>(null);
-
-  const fetchAnalytics = async () => {
-    try {
-      const res = await fetch('/api/seller/analytics');
-      if (res.ok) {
-        const data = await res.json();
-        setAnalytics(data);
-      }
-    } catch (e) {
-      logger.error('Failed to load seller analytics', e);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [verifyResult, setVerifyResult] = useState<{
+    success: boolean;
+    message: string;
+    order?: any;
+  } | null>(null);
 
   useEffect(() => {
-    if (!authLoading && user) {
-      fetchAnalytics();
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/seller/analytics');
+        if (res.ok) {
+          const data = await res.json();
+          setAnalytics(data);
+        }
+      } catch {
+        // Fallback default
+      } finally {
+        setLoading(false);
+      }
     }
-  }, [authLoading, user]);
+
+    if (user?.role === 'SELLER') {
+      loadStats();
+    } else {
+      setLoading(false);
+    }
+  }, [user]);
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code) return;
+
     setVerifying(true);
     setVerifyResult(null);
 
     try {
-      const res = await fetch('/api/seller/orders/verify-pickup', {
+      const res = await fetch('/api/seller/verify-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pickupCode: code }),
+        body: JSON.stringify({ code: code.trim().toUpperCase() }),
       });
+
       const data = await res.json();
-      if (!res.ok) {
-        setVerifyResult({ success: false, message: data.error || 'Tekshirishda xatolik' });
-      } else {
-        setVerifyResult({ success: true, message: data.message });
+
+      if (res.ok) {
+        sound.playSuccess();
+        setVerifyResult({
+          success: true,
+          message:
+            language === 'ru'
+              ? `Заказ #${data.order.id.slice(0, 8)} успешно подтверждён и выдан!`
+              : language === 'uz'
+              ? `Buyurtma #${data.order.id.slice(0, 8)} muvaffaqiyatli topshirildi!`
+              : `Order #${data.order.id.slice(0, 8)} verified and handed over!`,
+          order: data.order,
+        });
         setCode('');
-        fetchAnalytics();
+      } else {
+        sound.playPop();
+        setVerifyResult({
+          success: false,
+          message: data.error || (language === 'ru' ? 'Неверный код получения' : "Noto'g'ri olib ketish kodi"),
+        });
       }
-    } catch (err: any) {
-      setVerifyResult({ success: false, message: err.message || 'Xatolik yuz berdi' });
+    } catch {
+      sound.playPop();
+      setVerifyResult({
+        success: false,
+        message: language === 'ru' ? 'Ошибка связи с сервером' : "Server bilan bog'lanishda xatolik",
+      });
     } finally {
       setVerifying(false);
     }
   };
 
-  if (authLoading || loading) {
-    return (
-      <div className="max-w-6xl mx-auto px-4 py-12 animate-pulse space-y-6">
-        <div className="h-8 bg-[#0E1811] rounded-2xl w-1/4" />
-        <div className="grid grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-[#0E1811] rounded-3xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const formatUZS = (val: number) => {
+    return new Intl.NumberFormat('uz-UZ').format(val) + " so'm";
+  };
 
   if (!user || user.role !== 'SELLER') {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-        <Store className="w-12 h-12 text-emerald-400 mx-auto" />
-        <h2 className="text-xl font-black text-white">Sotuvchi Huquqi Talab Qilinadi</h2>
-        <p className="text-xs text-stone-400">
-          Ushbu portal faqat ro&apos;yxatdan o&apos;tgan hamkor oshxona va do&apos;konlar uchun mo&apos;ljallangan.
-        </p>
-        <a href="/login?redirect=/seller" className="btn-neon inline-block text-xs font-black px-6 py-2.5 rounded-2xl shadow-lg">
-          Sotuvchi sifatida kirish
-        </a>
+        <div className="foodloop-card card-warm rounded-3xl border border-[#E8E3D9] bg-white p-8 space-y-4 text-stone-900">
+          <Store className="w-12 h-12 text-[#1E3A2F] mx-auto" />
+          <h2 className="text-xl font-black text-stone-900">
+            {language === 'ru' ? 'Требуется доступ продавца' : 'Sotuvchi Huquqi Talab Qilinadi'}
+          </h2>
+          <p className="text-xs text-stone-600">
+            {language === 'ru' ? 'Этот портал предназначен для зарегистрированных заведений и пекарен.' : 'Ushbu portal faqat ro\'yxatdan o\'tgan hamkor oshxona va do\'konlar uchun mo\'ljallangan.'}
+          </p>
+          <a href="/login?redirect=/seller" className="btn-accent inline-block text-xs font-black px-6 py-2.5 rounded-2xl shadow-md">
+            {language === 'ru' ? 'Войти как продавец' : 'Sotuvchi sifatida kirish'}
+          </a>
+        </div>
       </div>
     );
   }
@@ -124,15 +138,15 @@ export default function SellerDashboardPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-500/15">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-emerald-400 uppercase tracking-wider bg-emerald-950/80 border border-emerald-500/30 px-2.5 py-0.5 rounded-md">
+            <span className="text-xs font-black text-[#1E3A2F] uppercase tracking-wider bg-[#E8F0EB] px-2.5 py-0.5 rounded-md">
               {t.navSellerDashboard}
             </span>
-            <span className="text-xs text-stone-400">• Toshkent, O&apos;zbekiston</span>
+            <span className="text-xs text-stone-500">• Andijon, O&apos;zbekiston</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white mt-1">
+          <h1 className="text-2xl sm:text-3xl font-black text-stone-900 mt-1">
             {analytics?.businessName || user.businessName || 'Sotuvchi Paneli'}
           </h1>
         </div>
@@ -140,16 +154,16 @@ export default function SellerDashboardPage() {
         <div className="flex items-center gap-3">
           <a
             href="/seller/listings"
-            className="btn-neon inline-flex items-center gap-1.5 text-xs font-black px-4 py-2.5 rounded-2xl shadow-lg"
+            className="btn-accent inline-flex items-center gap-1.5 text-xs font-black px-4 py-2.5 rounded-2xl shadow-md"
           >
             <Plus className="w-4 h-4" />
             <span>{t.sellerAddSurpriseDrop}</span>
           </a>
           <a
             href="/seller/orders"
-            className="inline-flex items-center gap-1.5 bg-[#0E1811] hover:bg-[#14241a] text-stone-200 border border-emerald-500/25 text-xs font-bold px-4 py-2.5 rounded-2xl transition-all shadow-xs"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 text-stone-800 border border-[#E8E3D9] text-xs font-bold px-4 py-2.5 rounded-2xl transition-all shadow-xs"
           >
-            <PackageCheck className="w-4 h-4 text-emerald-400" />
+            <PackageCheck className="w-4 h-4 text-[#1E3A2F]" />
             <span>{t.navOrders}</span>
           </a>
         </div>
@@ -158,76 +172,76 @@ export default function SellerDashboardPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Revenue */}
-        <div className="foodloop-card rounded-3xl p-5 border border-emerald-500/25 shadow-xl space-y-2 bg-[#0E1811]">
+        <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-2 bg-white text-stone-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-400">{t.sellerKpiRevenue}</span>
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span className="text-xs font-bold text-stone-500">{t.sellerKpiRevenue}</span>
+            <div className="p-2 rounded-xl bg-[#E8F0EB] text-[#1E3A2F]">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-emerald-400">
+          <div className="text-2xl font-black text-[#1E3A2F]">
             {formatUZS(analytics?.totalRevenue || 0)}
           </div>
-          <p className="text-[10px] text-stone-400">{t.sellerKpiRevenueSub}</p>
+          <p className="text-[10px] text-stone-500">{t.sellerKpiRevenueSub}</p>
         </div>
 
         {/* Meals Saved */}
-        <div className="foodloop-card rounded-3xl p-5 border border-emerald-500/25 shadow-xl space-y-2 bg-[#0E1811]">
+        <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-2 bg-white text-stone-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-400">{t.sellerKpiMeals}</span>
-            <div className="p-2 rounded-xl bg-teal-500/20 text-teal-400 border border-teal-500/30">
+            <span className="text-xs font-bold text-stone-500">{t.sellerKpiMeals}</span>
+            <div className="p-2 rounded-xl bg-[#E8F0EB] text-[#1E3A2F]">
               <ShoppingBag className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-white">
-            {analytics?.mealsRescued || 0} {t.cardPortions}
+          <div className="text-2xl font-black text-[#1E3A2F]">
+            {analytics?.totalMealsRescued || 0} ta
           </div>
-          <p className="text-[10px] text-stone-400">{t.sellerKpiMealsSub}</p>
+          <p className="text-[10px] text-stone-500">{t.sellerKpiMealsSub}</p>
         </div>
 
-        {/* Ready for Pickup */}
-        <div className="foodloop-card rounded-3xl p-5 border border-emerald-500/25 shadow-xl space-y-2 bg-[#0E1811]">
+        {/* Pending Orders */}
+        <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-2 bg-white text-stone-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-400">{t.sellerKpiPending}</span>
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            <span className="text-xs font-bold text-stone-500">{t.sellerKpiPending}</span>
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-700">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-amber-400">
-            {analytics?.ordersSummary.ready || 0}
+          <div className="text-2xl font-black text-[#D97706]">
+            {analytics?.pendingOrdersCount || 0}
           </div>
-          <p className="text-[10px] text-stone-400">{t.sellerKpiPendingSub}</p>
+          <p className="text-[10px] text-stone-500">{t.sellerKpiPendingSub}</p>
         </div>
 
-        {/* Active Inventory */}
-        <div className="foodloop-card rounded-3xl p-5 border border-emerald-500/25 shadow-xl space-y-2 bg-[#0E1811]">
+        {/* Active Drops */}
+        <div className="foodloop-card card-warm rounded-3xl p-5 border border-[#E8E3D9] shadow-xs space-y-2 bg-white text-stone-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-400">{t.sellerKpiActive}</span>
-            <div className="p-2 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
-              <Store className="w-4 h-4" />
+            <span className="text-xs font-bold text-stone-500">{t.sellerKpiActive}</span>
+            <div className="p-2 rounded-xl bg-orange-50 text-[#E05638]">
+              <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-white">
-            {analytics?.inventorySummary.activeListings || 0}
+          <div className="text-2xl font-black text-[#E05638]">
+            {analytics?.activeListingsCount || 0}
           </div>
-          <p className="text-[10px] text-stone-400">
-            {analytics?.inventorySummary.totalStock || 0} {t.sellerKpiActiveSub}
+          <p className="text-[10px] text-stone-500">
+            {analytics?.activeListingsCount || 0} {t.sellerKpiActiveSub}
           </p>
         </div>
       </div>
 
       {/* QUICK PICKUP VERIFICATION BANNER */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#0c2616] via-[#091A0F] to-[#060C08] border border-emerald-500/35 p-6 sm:p-8 text-white shadow-2xl space-y-4">
+      <div className="rounded-3xl bg-[#1E3A2F] border border-[#2A4E40] p-6 sm:p-8 text-white shadow-md space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F59E0B] uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4" />
               <span>{t.pickupVerifyTitle}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black">
+            <h2 className="text-xl sm:text-2xl font-black text-white">
               {t.sellerVerifyTitle}
             </h2>
-            <p className="text-xs text-stone-300 max-w-lg">
+            <p className="text-xs text-[#E8F0EB] max-w-lg">
               {t.sellerQuickDeskSubtitle}
             </p>
           </div>
@@ -239,12 +253,12 @@ export default function SellerDashboardPage() {
               placeholder="BUP-XXXX"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              className="px-4 py-3 bg-black/60 border border-emerald-500/40 rounded-2xl font-mono text-base font-bold text-white placeholder-stone-500 tracking-wider text-center focus:outline-hidden focus:border-emerald-400"
+              className="px-4 py-3 bg-white/10 border border-white/25 rounded-2xl font-mono text-base font-bold text-white placeholder-white/40 tracking-wider text-center focus:outline-hidden focus:border-[#F59E0B]"
             />
             <button
               type="submit"
               disabled={verifying}
-              className="btn-neon text-xs font-black px-6 py-3 rounded-2xl shadow-lg transition-all whitespace-nowrap flex items-center justify-center gap-2 disabled:opacity-50"
+              className="btn-accent text-xs font-black px-6 py-3 rounded-2xl shadow-md transition-all whitespace-nowrap flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {verifying ? <span>{t.sellerVerifying}</span> : <span>{t.sellerVerifyButton}</span>}
             </button>
@@ -255,59 +269,86 @@ export default function SellerDashboardPage() {
           <div
             className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
               verifyResult.success
-                ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
-                : 'bg-red-950/80 border-red-500/50 text-red-200'
+                ? 'bg-[#E8F0EB] border-[#1E3A2F]/30 text-[#1E3A2F]'
+                : 'bg-red-50 border-red-200 text-red-800'
             }`}
           >
             {verifyResult.success ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-[#1E3A2F] shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
             )}
-            <span>{verifyResult.message}</span>
+            <span className="font-bold">{verifyResult.message}</span>
           </div>
         )}
       </div>
 
-      {/* Navigation Quick Links */}
+      {/* Navigation Quick Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Manage Orders */}
         <a
           href="/seller/orders"
-          className="foodloop-card rounded-3xl p-6 border border-emerald-500/20 shadow-xl group bg-[#0E1811]"
+          className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs hover:shadow-md transition-all group bg-white text-stone-900 flex flex-col justify-between"
         >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <PackageCheck className="w-5 h-5" />
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#E8F0EB] text-[#1E3A2F] flex items-center justify-center">
+              <PackageCheck className="w-6 h-6" />
+            </div>
+            <h3 className="font-extrabold text-lg text-stone-900 group-hover:text-[#1E3A2F] transition-colors">
+              {t.sellerNavOrdersCardTitle}
+            </h3>
+            <p className="text-xs text-stone-600 leading-relaxed">
+              {t.sellerNavOrdersCardDesc}
+            </p>
           </div>
-          <h3 className="font-extrabold text-white text-base mb-1">{t.sellerNavOrdersCardTitle}</h3>
-          <p className="text-xs text-stone-400">
-            {t.sellerNavOrdersCardDesc}
-          </p>
+          <div className="pt-4 flex items-center gap-1.5 text-xs font-bold text-[#1E3A2F]">
+            <span>{language === 'ru' ? 'Перейти' : 'Ochish'}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </div>
         </a>
 
+        {/* Manage Surplus Inventory */}
         <a
           href="/seller/listings"
-          className="foodloop-card rounded-3xl p-6 border border-emerald-500/20 shadow-xl group bg-[#0E1811]"
+          className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs hover:shadow-md transition-all group bg-white text-stone-900 flex flex-col justify-between"
         >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Store className="w-5 h-5" />
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#E05638] flex items-center justify-center">
+              <ShoppingBag className="w-6 h-6" />
+            </div>
+            <h3 className="font-extrabold text-lg text-stone-900 group-hover:text-[#E05638] transition-colors">
+              {t.sellerNavListingsCardTitle}
+            </h3>
+            <p className="text-xs text-stone-600 leading-relaxed">
+              {t.sellerNavListingsCardDesc}
+            </p>
           </div>
-          <h3 className="font-extrabold text-white text-base mb-1">{t.sellerNavListingsCardTitle}</h3>
-          <p className="text-xs text-stone-400">
-            {t.sellerNavListingsCardDesc}
-          </p>
+          <div className="pt-4 flex items-center gap-1.5 text-xs font-bold text-[#E05638]">
+            <span>{language === 'ru' ? 'Перейти' : 'Ochish'}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </div>
         </a>
 
+        {/* Store Profile Settings */}
         <a
           href="/seller/profile"
-          className="foodloop-card rounded-3xl p-6 border border-emerald-500/20 shadow-xl group bg-[#0E1811]"
+          className="foodloop-card card-warm rounded-3xl p-6 border border-[#E8E3D9] shadow-xs hover:shadow-md transition-all group bg-white text-stone-900 flex flex-col justify-between"
         >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <TrendingUp className="w-5 h-5" />
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#D97706] flex items-center justify-center">
+              <Store className="w-6 h-6" />
+            </div>
+            <h3 className="font-extrabold text-lg text-stone-900 group-hover:text-[#D97706] transition-colors">
+              {t.sellerNavProfileCardTitle}
+            </h3>
+            <p className="text-xs text-stone-600 leading-relaxed">
+              {t.sellerNavProfileCardDesc}
+            </p>
           </div>
-          <h3 className="font-extrabold text-white text-base mb-1">{t.sellerNavProfileCardTitle}</h3>
-          <p className="text-xs text-stone-400">
-            {t.sellerNavProfileCardDesc}
-          </p>
+          <div className="pt-4 flex items-center gap-1.5 text-xs font-bold text-[#D97706]">
+            <span>{language === 'ru' ? 'Перейти' : 'Ochish'}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </div>
         </a>
       </div>
     </div>

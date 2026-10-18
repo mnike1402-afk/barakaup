@@ -7,15 +7,15 @@ import { useLanguage } from '@/context/LanguageContext';
 import { Language } from '@/lib/translations';
 import {
   ShoppingBag,
-  MapPin,
-  User as UserIcon,
-  Store,
-  ShieldCheck,
+  User,
   LogOut,
+  MapPin,
   Menu,
   X,
-  Sparkles,
   ChevronDown,
+  Sparkles,
+  Store,
+  ShieldCheck,
   Globe,
   Check,
   Heart,
@@ -24,10 +24,8 @@ import {
 } from 'lucide-react';
 import { useFavorites } from '@/context/FavoritesContext';
 import { sound } from '@/lib/sound';
-
-import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME, ANDIJAN_DISTRICTS } from '@/lib/geo';
+import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME } from '@/lib/geo';
 export { CITIES_AND_DISTRICTS };
-
 
 const LANGUAGES: { code: Language; label: string; flag: string }[] = [
   { code: 'uz', label: "O'zbekcha", flag: '🇺🇿' },
@@ -57,37 +55,36 @@ export default function Navbar() {
   const [selectedCity, setSelectedCity] = useState(ANDIJAN_REGION_NAME);
   const [selectedDistrict, setSelectedDistrict] = useState('Andijon shahri');
 
-
   const currentLangObj = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-emerald-500/20 bg-[#060C08]/90 backdrop-blur-md shadow-lg">
+      <header className="sticky top-0 z-40 w-full border-b border-[#2A4E40] bg-[#1E3A2F] text-white shadow-md">
         {/* Top announcement bar */}
-        <div className="bg-gradient-to-r from-emerald-950 via-[#0A1F11] to-emerald-950 text-emerald-300 text-xs py-1.5 px-4 text-center font-bold flex items-center justify-center gap-2 border-b border-emerald-500/10">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <div className="bg-[#142820] text-[#E8F0EB] text-xs py-1.5 px-4 text-center font-bold flex items-center justify-center gap-2 border-b border-white/10">
+          <Sparkles className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
           <span>{t.heroDiscount}</span>
-          <span className="hidden md:inline text-emerald-600">|</span>
-          <span className="hidden md:inline text-emerald-400">{t.sloganSubtext}</span>
+          <span className="hidden md:inline text-white/40">|</span>
+          <span className="hidden md:inline text-[#E8F0EB]/90">{t.sloganSubtext}</span>
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Logo & Location */}
           <div className="flex items-center gap-5">
             <a href="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-green-600 flex items-center justify-center text-stone-950 font-black text-xl shadow-[0_0_20px_rgba(34,197,94,0.35)] group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-2xl bg-[#E05638] flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
                 B
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
                   <span className="font-black text-xl tracking-tight text-white">
-                    Baraka<span className="text-emerald-400">UP</span>
+                    Baraka<span className="text-[#F59E0B]">UP</span>
                   </span>
-                  <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                  <span className="bg-[#E05638] text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
                     -30% -50%
                   </span>
                 </div>
-                <span className="text-[9px] text-emerald-400/70 font-semibold tracking-wider uppercase">
+                <span className="text-[9px] text-[#C5D3CC] font-semibold tracking-wider uppercase">
                   {t.brandTagline}
                 </span>
               </div>
@@ -96,33 +93,33 @@ export default function Navbar() {
             {/* Location selector pill */}
             <button
               onClick={() => setLocationModalOpen(true)}
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/20 bg-[#0E1811] hover:border-emerald-500/50 text-xs font-semibold text-stone-300 hover:text-white transition-all shadow-xs"
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition-all shadow-xs"
             >
-              <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+              <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" />
               <span>{selectedCity}, {selectedDistrict}</span>
-              <ChevronDown className="w-3 h-3 text-stone-400" />
+              <ChevronDown className="w-3 h-3 text-white/70" />
             </button>
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-6 text-xs font-bold text-stone-300">
-            <a href="/marketplace" className="hover:text-emerald-400 transition-colors">
+          <nav className="hidden lg:flex items-center gap-6 text-xs font-bold text-white/90">
+            <a href="/marketplace" className="hover:text-[#F59E0B] transition-colors">
               {t.navDeals}
             </a>
-            <a href="/map" className="hover:text-emerald-400 transition-colors flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+            <a href="/map" className="hover:text-[#F59E0B] transition-colors flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" />
               <span>{t.navMap}</span>
             </a>
-            <a href="/#how-it-works" className="hover:text-emerald-400 transition-colors">
+            <a href="/#how-it-works" className="hover:text-[#F59E0B] transition-colors">
               {t.navHowItWorks}
             </a>
-            <a href="/#safety" className="hover:text-emerald-400 transition-colors">
+            <a href="/#safety" className="hover:text-[#F59E0B] transition-colors">
               {t.navFoodSafety}
             </a>
             {user?.role === 'SELLER' && (
               <a
                 href="/seller"
-                className="flex items-center gap-1.5 text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-xl hover:bg-emerald-900/60 transition-colors"
+                className="flex items-center gap-1.5 text-white bg-white/15 border border-white/30 px-3 py-1 rounded-xl hover:bg-white/25 transition-colors"
               >
                 <Store className="w-3.5 h-3.5" />
                 <span>{t.navSellerDashboard}</span>
@@ -131,7 +128,7 @@ export default function Navbar() {
             {user?.role === 'ADMIN' && (
               <a
                 href="/admin"
-                className="flex items-center gap-1.5 text-purple-300 bg-purple-950/60 border border-purple-500/30 px-3 py-1 rounded-xl hover:bg-purple-900/60 transition-colors"
+                className="flex items-center gap-1.5 text-purple-200 bg-purple-900/60 border border-purple-400/30 px-3 py-1 rounded-xl hover:bg-purple-800/60 transition-colors"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>{t.navAdminConsole}</span>
@@ -139,144 +136,141 @@ export default function Navbar() {
             )}
           </nav>
 
-          {/* Right Actions: Language Switcher, Cart, Auth */}
-          <div className="flex items-center gap-3">
+          {/* Right Actions: Sound, Lang, Favorites, Cart, Auth */}
+          <div className="flex items-center gap-2.5">
+            {/* Sound toggle button */}
+            <button
+              onClick={toggleSound}
+              className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+              title={soundOn ? 'Sound effects enabled' : 'Sound effects muted'}
+              aria-label="Toggle sound effects"
+            >
+              {soundOn ? <Volume2 className="w-4 h-4 text-[#F59E0B]" /> : <VolumeX className="w-4 h-4 opacity-50" />}
+            </button>
+
             {/* Language Switcher Dropdown */}
             <div className="relative">
               <button
                 onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/20 bg-[#0E1811] hover:border-emerald-500/40 text-xs font-bold text-stone-200 transition-all"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition-all"
                 title="Select Language"
               >
-                <span className="text-sm">{currentLangObj.flag}</span>
-                <span className="hidden sm:inline text-[11px] uppercase tracking-wide">
-                  {currentLangObj.code}
-                </span>
-                <ChevronDown className="w-3 h-3 text-stone-400" />
+                <Globe className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span className="hidden sm:inline">{currentLangObj.flag}</span>
+                <span className="uppercase text-[11px] font-black">{currentLangObj.code}</span>
+                <ChevronDown className="w-3 h-3 text-white/70" />
               </button>
 
               {langDropdownOpen && (
-                <div
-                  className="absolute right-0 mt-2 w-44 rounded-2xl bg-[#0E1811] border border-emerald-500/30 shadow-2xl py-2 z-50 text-xs backdrop-blur-xl"
-                  onClick={() => setLangDropdownOpen(false)}
-                >
-                  <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-emerald-400/80 border-b border-emerald-500/15 flex items-center gap-1.5">
-                    <Globe className="w-3 h-3" />
-                    <span>{t.language}</span>
+                <div className="absolute right-0 mt-2 w-40 rounded-2xl bg-white border border-[#E8E3D9] shadow-xl py-2 z-50 text-xs font-bold text-stone-800">
+                  <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-stone-400 border-b border-stone-100">
+                    {t.navLanguage || 'Til / Язык'}
                   </div>
-                  {LANGUAGES.map((item) => (
+                  {LANGUAGES.map((l) => (
                     <button
-                      key={item.code}
-                      onClick={() => setLanguage(item.code)}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-emerald-950/40 transition-colors ${
-                        language === item.code ? 'text-emerald-400 font-bold bg-emerald-950/30' : 'text-stone-300'
+                      key={l.code}
+                      onClick={() => {
+                        setLanguage(l.code);
+                        setLangDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-stone-50 transition-colors ${
+                        language === l.code ? 'text-[#1E3A2F] font-black bg-[#E8F0EB]/60' : 'text-stone-700'
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-base">{item.flag}</span>
-                        <span>{item.label}</span>
+                        <span>{l.flag}</span>
+                        <span>{l.label}</span>
                       </div>
-                      {language === item.code && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                      {language === l.code && <Check className="w-3.5 h-3.5 text-[#1E3A2F]" />}
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Sound Toggle */}
-            <button
-              onClick={toggleSound}
-              className="p-2.5 rounded-xl border border-emerald-500/20 bg-[#0E1811] hover:border-emerald-400 text-stone-300 hover:text-emerald-400 transition-all shadow-xs"
-              title={soundOn ? 'Ovozni o\'chirish' : 'Ovozni yoqish'}
-            >
-              {soundOn ? <Volume2 className="w-4 h-4 text-emerald-400" /> : <VolumeX className="w-4 h-4 text-stone-500" />}
-            </button>
-
-            {/* Favorites Trigger */}
+            {/* Favorites Icon */}
             <a
-              href="/marketplace"
-              className="relative p-2.5 rounded-xl border border-emerald-500/20 bg-[#0E1811] hover:border-emerald-400/60 text-stone-300 hover:text-rose-400 transition-all shadow-xs hidden sm:block"
-              title="Sevimlilar"
+              href="/marketplace?category=Favorites"
+              className="relative p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+              title={language === 'ru' ? 'Избранное' : language === 'uz' ? 'Sevimlilar' : 'Favorites'}
             >
-              <Heart className="w-4 h-4" />
+              <Heart className={`w-5 h-5 ${favoritesCount > 0 ? 'fill-[#E05638] text-[#E05638]' : ''}`} />
               {favoritesCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center shadow-[0_0_10px_rgba(244,63,94,0.6)]">
+                <span className="absolute -top-1 -right-1 bg-[#E05638] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                   {favoritesCount}
                 </span>
               )}
             </a>
 
-            {/* Shopping Cart Trigger */}
+            {/* Cart Button */}
             <a
               href="/checkout"
-              className="relative p-2.5 rounded-xl border border-emerald-500/20 bg-[#0E1811] hover:border-emerald-400/60 text-stone-300 hover:text-emerald-400 transition-all shadow-xs"
-              title={t.navCart}
+              className="relative p-2 rounded-xl text-white hover:bg-white/10 border border-white/20 transition-all flex items-center justify-center"
+              title="Cart / Xarid savati"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-5 h-5" />
               {itemCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-emerald-500 text-stone-950 text-[10px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center shadow-[0_0_10px_rgba(34,197,94,0.6)]">
+                <span className="absolute -top-1.5 -right-1.5 bg-[#E05638] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md animate-bounce">
                   {itemCount}
                 </span>
               )}
             </a>
 
-            {/* Auth Button or User Menu */}
+            {/* User Profile / Auth */}
             {user ? (
               <div className="relative">
                 <button
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                  className="flex items-center gap-2 p-1.5 pl-2.5 rounded-xl border border-emerald-500/20 bg-[#0E1811] hover:border-emerald-500/40 text-xs font-semibold text-stone-200"
+                  className="flex items-center gap-2 p-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs text-white"
                 >
-                  <div className="w-6 h-6 rounded-lg bg-emerald-500 text-stone-950 font-black flex items-center justify-center text-[11px]">
+                  <div className="w-7 h-7 rounded-lg bg-[#E05638] flex items-center justify-center font-bold text-white text-xs">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="max-w-[90px] truncate hidden sm:inline">{user.name}</span>
-                  <ChevronDown className="w-3 h-3 text-stone-400 mr-1" />
+                  <span className="hidden sm:inline font-bold max-w-[100px] truncate">
+                    {user.name}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-white/70" />
                 </button>
 
-                {/* Dropdown */}
                 {userDropdownOpen && (
-                  <div
-                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#0E1811] border border-emerald-500/30 shadow-2xl py-2 z-50 text-xs backdrop-blur-xl"
-                    onClick={() => setUserDropdownOpen(false)}
-                  >
-                    <div className="px-4 py-2.5 border-b border-emerald-500/15">
-                      <p className="font-bold text-white">{user.name}</p>
-                      <p className="text-stone-400 text-[11px] truncate">{user.email}</p>
-                      <span className="inline-block mt-1 font-mono text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-[#E8E3D9] shadow-2xl py-2 z-50 text-xs">
+                    <div className="px-4 py-2 border-b border-stone-100">
+                      <p className="font-bold text-stone-900 truncate">{user.name}</p>
+                      <p className="text-[10px] text-stone-500 truncate">{user.email}</p>
+                      <span className="inline-block mt-1 bg-[#E8F0EB] text-[#1E3A2F] text-[9px] font-bold px-2 py-0.5 rounded-full">
                         {user.role}
                       </span>
                     </div>
 
-                    <a href="/orders" className="flex items-center gap-2 px-4 py-2.5 text-stone-300 hover:bg-emerald-950/40 hover:text-emerald-400">
-                      <ShoppingBag className="w-4 h-4 text-emerald-400" />
+                    <a href="/orders" className="flex items-center gap-2 px-4 py-2.5 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
+                      <ShoppingBag className="w-4 h-4 text-[#1E3A2F]" />
                       <span>{t.navOrders} & {t.pickupCodeTitle}</span>
                     </a>
 
                     {user.role === 'SELLER' && (
                       <>
-                        <a href="/seller" className="flex items-center gap-2 px-4 py-2 text-stone-300 hover:bg-emerald-950/40 hover:text-emerald-400">
-                          <Store className="w-4 h-4 text-emerald-400" />
+                        <a href="/seller" className="flex items-center gap-2 px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
+                          <Store className="w-4 h-4 text-[#1E3A2F]" />
                           <span>{t.navSellerDashboard}</span>
                         </a>
-                        <a href="/seller/orders" className="flex items-center gap-2 px-4 py-2 text-stone-300 hover:bg-emerald-950/40 hover:text-emerald-400">
-                          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                        <a href="/seller/orders" className="flex items-center gap-2 px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
+                          <ShieldCheck className="w-4 h-4 text-[#1E3A2F]" />
                           <span>{t.pickupVerifyTitle}</span>
                         </a>
                       </>
                     )}
 
                     {user.role === 'ADMIN' && (
-                      <a href="/admin" className="flex items-center gap-2 px-4 py-2 text-purple-300 hover:bg-purple-950/40">
+                      <a href="/admin" className="flex items-center gap-2 px-4 py-2 text-purple-700 hover:bg-purple-50">
                         <ShieldCheck className="w-4 h-4" />
                         <span>{t.navAdminConsole}</span>
                       </a>
                     )}
 
-                    <div className="border-t border-emerald-500/15 mt-1 pt-1">
+                    <div className="border-t border-stone-100 mt-1 pt-1">
                       <button
                         onClick={logout}
-                        className="w-full text-left flex items-center gap-2 px-4 py-2 text-red-400 hover:bg-red-950/40 font-medium"
+                        className="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 font-medium"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>{t.navSignOut}</span>
@@ -289,13 +283,13 @@ export default function Navbar() {
               <div className="flex items-center gap-2">
                 <a
                   href="/login"
-                  className="px-3 py-1.5 text-xs font-bold text-stone-300 hover:text-emerald-400 transition-colors"
+                  className="px-3 py-1.5 text-xs font-bold text-white hover:text-[#F59E0B] transition-colors"
                 >
                   {t.navSignIn}
                 </a>
                 <a
                   href="/register"
-                  className="btn-neon px-3.5 py-1.5 text-xs font-black rounded-xl transition-all"
+                  className="btn-accent px-3.5 py-1.5 text-xs font-black rounded-xl transition-all"
                 >
                   {t.navSignUp}
                 </a>
@@ -305,7 +299,7 @@ export default function Navbar() {
             {/* Mobile menu toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-stone-300 hover:bg-emerald-950/40 border border-emerald-500/20"
+              className="lg:hidden p-2 rounded-xl text-white hover:bg-white/10 border border-white/20"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -314,80 +308,62 @@ export default function Navbar() {
 
         {/* Mobile menu drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-emerald-500/20 bg-[#09120B] px-4 py-4 space-y-3">
+          <div className="lg:hidden border-t border-[#2A4E40] bg-[#162D24] px-4 py-4 space-y-3">
             <button
               onClick={() => {
                 setLocationModalOpen(true);
                 setMobileMenuOpen(false);
               }}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl border border-emerald-500/25 bg-[#0E1811] text-xs font-medium text-stone-200"
+              className="w-full flex items-center justify-between p-2.5 rounded-xl border border-white/20 bg-white/10 text-xs font-medium text-white"
             >
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-400" />
+                <MapPin className="w-4 h-4 text-[#F59E0B]" />
                 <span>{selectedCity}, {selectedDistrict}</span>
               </div>
-              <span className="text-emerald-400 font-bold">
+              <span className="text-[#F59E0B] font-bold">
                 {language === 'ru' ? 'Изменить' : language === 'uz' ? "O'zgartirish" : 'Change'}
               </span>
             </button>
 
             <a
               href="/marketplace"
-              className="block p-2 text-sm font-bold text-stone-200 hover:text-emerald-400 rounded-lg hover:bg-emerald-950/30"
+              className="block p-2 text-sm font-bold text-white hover:text-[#F59E0B] rounded-lg hover:bg-white/10"
               onClick={() => setMobileMenuOpen(false)}
             >
               {t.navDeals}
             </a>
             <a
               href="/map"
-              className="block p-2 text-sm font-bold text-stone-200 hover:text-emerald-400 rounded-lg hover:bg-emerald-950/30"
+              className="block p-2 text-sm font-bold text-white hover:text-[#F59E0B] rounded-lg hover:bg-white/10"
               onClick={() => setMobileMenuOpen(false)}
             >
               {t.navMap}
             </a>
             <a
               href="/orders"
-              className="block p-2 text-sm font-bold text-stone-200 hover:text-emerald-400 rounded-lg hover:bg-emerald-950/30"
+              className="block p-2 text-sm font-bold text-white hover:text-[#F59E0B] rounded-lg hover:bg-white/10"
               onClick={() => setMobileMenuOpen(false)}
             >
-              {t.navOrders} & {t.pickupCodeTitle}
+              {t.navOrders}
             </a>
-            {user?.role === 'SELLER' && (
-              <a
-                href="/seller"
-                className="block p-2 text-sm font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 rounded-lg"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {t.navSellerDashboard}
-              </a>
-            )}
-            {user?.role === 'ADMIN' && (
-              <a
-                href="/admin"
-                className="block p-2 text-sm font-bold text-purple-300 bg-purple-950/40 border border-purple-500/20 rounded-lg"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {t.navAdminConsole}
-              </a>
-            )}
           </div>
         )}
       </header>
 
-      {/* Location Modal */}
+      {/* Location Picker Modal */}
       {locationModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-[#0E1811] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-emerald-500/30 text-stone-200">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-500/15">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl border border-[#E8E3D9] p-6 max-w-md w-full shadow-2xl text-stone-900">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <div className="flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-bold text-white">
-                  {language === 'ru' ? 'Выберите локацию' : language === 'uz' ? 'Hududni tanlang' : 'Select Location'}
+                <MapPin className="w-5 h-5 text-[#E05638]" />
+                <h3 className="font-black text-lg text-stone-900 tracking-tight">
+                  {language === 'ru' ? 'Выберите локацию' : language === 'uz' ? 'Joylashuvni tanlang' : 'Select Location'}
                 </h3>
               </div>
               <button
                 onClick={() => setLocationModalOpen(false)}
-                className="p-1 text-stone-400 hover:text-white rounded"
+                className="p-1 text-stone-400 hover:text-stone-700 rounded"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -395,8 +371,8 @@ export default function Navbar() {
 
             <div className="py-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-stone-300 mb-1">
-                  {language === 'ru' ? 'Город' : language === 'uz' ? 'Shahar' : 'City'}
+                <label className="block text-xs font-bold text-stone-600 mb-1">
+                  {language === 'ru' ? 'Область / Регион' : language === 'uz' ? 'Viloyat / Hudud' : 'Region'}
                 </label>
                 <select
                   value={selectedCity}
@@ -404,7 +380,7 @@ export default function Navbar() {
                     setSelectedCity(e.target.value);
                     setSelectedDistrict('All Districts');
                   }}
-                  className="w-full border border-emerald-500/30 rounded-xl p-2.5 text-sm bg-[#060C08] text-white focus:ring-1 focus:ring-emerald-400 focus:outline-hidden"
+                  className="w-full border border-stone-300 rounded-xl p-2.5 text-sm bg-[#FBF9F5] text-stone-900 focus:ring-2 focus:ring-[#1E3A2F] focus:outline-hidden"
                 >
                   {Object.keys(CITIES_AND_DISTRICTS).map((city) => (
                     <option key={city} value={city}>
@@ -415,8 +391,8 @@ export default function Navbar() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-300 mb-1">
-                  {language === 'ru' ? 'Район' : language === 'uz' ? 'Tuman' : 'District'}
+                <label className="block text-xs font-bold text-stone-600 mb-1">
+                  {language === 'ru' ? 'Район / Город' : language === 'uz' ? 'Tuman / Shahar' : 'District'}
                 </label>
                 <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
                   {CITIES_AND_DISTRICTS[selectedCity]?.map((dist) => (
@@ -426,8 +402,8 @@ export default function Navbar() {
                       onClick={() => setSelectedDistrict(dist)}
                       className={`text-left text-xs px-3 py-2 rounded-xl border transition-all ${
                         selectedDistrict === dist
-                          ? 'border-emerald-400 bg-emerald-500/20 font-bold text-emerald-300 shadow-[0_0_10px_rgba(34,197,94,0.2)]'
-                          : 'border-emerald-500/15 bg-[#09120B] hover:border-emerald-500/40 text-stone-300'
+                          ? 'border-[#1E3A2F] bg-[#1E3A2F] font-bold text-white shadow-sm'
+                          : 'border-stone-200 bg-[#FBF9F5] hover:border-[#1E3A2F]/50 text-stone-700'
                       }`}
                     >
                       {dist === 'All Districts'
@@ -439,10 +415,10 @@ export default function Navbar() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-emerald-500/15">
+            <div className="flex justify-end gap-2 pt-3 border-t border-stone-100">
               <button
                 onClick={() => setLocationModalOpen(false)}
-                className="btn-neon w-full py-2.5 rounded-xl text-xs font-black shadow-lg"
+                className="btn-accent w-full py-2.5 rounded-xl text-xs font-black shadow-md"
               >
                 {language === 'ru' ? 'Выбрать' : language === 'uz' ? 'Tanlash' : 'Select'} ({selectedCity} • {selectedDistrict})
               </button>

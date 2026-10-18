@@ -57,14 +57,14 @@ export default function BottomNav() {
             href={item.href}
             className={`flex flex-col items-center justify-center p-1.5 transition-all relative ${
               item.isActive
-                ? 'text-emerald-400 font-bold scale-105'
-                : 'text-stone-400 hover:text-stone-200'
+                ? 'text-[#1E3A2F] font-black scale-105'
+                : 'text-[#78716C] hover:text-[#1E3A2F]'
             }`}
           >
             <div className="relative">
               <Icon className="w-5 h-5" />
               {item.badge && (
-                <span className="absolute -top-1.5 -right-2 bg-emerald-500 text-stone-950 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-2 bg-[#E05638] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                   {item.badge}
                 </span>
               )}

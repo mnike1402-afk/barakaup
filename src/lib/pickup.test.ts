@@ -6,6 +6,7 @@ import {
   generatePinCode,
   generateQrToken,
   verifyQrToken,
+  verifyPinAttemptAtomic,
 } from './pickup';
 
 describe('Pickup Code Service', () => {
@@ -86,6 +87,81 @@ describe('Pickup Code Service', () => {
     it('rejects malformed token strings', () => {
       expect(verifyQrToken(testOrderId, 'not.a.valid.token.parts', testSecret).valid).toBe(false);
       expect(verifyQrToken(testOrderId, '', testSecret).valid).toBe(false);
+    });
+  });
+
+  describe('Atomic PIN Verification (verifyPinAttemptAtomic)', () => {
+    function createMockTx(initialPin: string = '4821', initialFailed: number = 0, initialLocked: boolean = false) {
+      const state = {
+        pinCode: initialPin,
+        failedPinAttempts: initialFailed,
+        isPinLocked: initialLocked,
+        updateCallCount: 0,
+      };
+
+      const mockTx = {
+        order: {
+          findUnique: async () => ({
+            id: 'order_123',
+            pinCode: state.pinCode,
+            failedPinAttempts: state.failedPinAttempts,
+            isPinLocked: state.isPinLocked,
+          }),
+        },
+        $queryRaw: async () => {
+          state.updateCallCount += 1;
+          state.failedPinAttempts += 1;
+          if (state.failedPinAttempts >= 5) {
+            state.isPinLocked = true;
+          }
+          return [{ failedPinAttempts: state.failedPinAttempts, isPinLocked: state.isPinLocked }];
+        },
+        getState: () => state,
+      };
+
+      return mockTx;
+    }
+
+    it('does NOT increment failedPinAttempts and returns success: true when entered PIN is correct', async () => {
+      const tx = createMockTx('4821', 0, false);
+      const res = await verifyPinAttemptAtomic(tx as any, 'order_123', '4821');
+
+      expect(res.success).toBe(true);
+      expect(res.isLocked).toBe(false);
+      expect(res.remainingAttempts).toBe(5);
+      // Atomic UPDATE must NOT be triggered
+      expect(tx.getState().updateCallCount).toBe(0);
+      expect(tx.getState().failedPinAttempts).toBe(0);
+    });
+
+    it('atomically increments failedPinAttempts and decreases remaining attempts when PIN is incorrect', async () => {
+      const tx = createMockTx('4821', 0, false);
+      const res = await verifyPinAttemptAtomic(tx as any, 'order_123', '0000');
+
+      expect(res.success).toBe(false);
+      expect(res.isLocked).toBe(false);
+      expect(res.remainingAttempts).toBe(4);
+      expect(res.reason).toBe('INCORRECT_PIN');
+      // Atomic UPDATE must have been called exactly once
+      expect(tx.getState().updateCallCount).toBe(1);
+      expect(tx.getState().failedPinAttempts).toBe(1);
+    });
+
+    it('locks order after 5 failed attempts and blocks subsequent checks', async () => {
+      const tx = createMockTx('4821', 4, false); // Already failed 4 times
+      const res5 = await verifyPinAttemptAtomic(tx as any, 'order_123', '0000'); // 5th failure
+
+      expect(res5.success).toBe(false);
+      expect(res5.isLocked).toBe(true);
+      expect(res5.remainingAttempts).toBe(0);
+      expect(res5.reason).toBe('PIN_LOCKED');
+      expect(tx.getState().failedPinAttempts).toBe(5);
+
+      // 6th attempt (even with correct PIN) must be rejected because PIN is locked
+      const res6 = await verifyPinAttemptAtomic(tx as any, 'order_123', '4821');
+      expect(res6.success).toBe(false);
+      expect(res6.isLocked).toBe(true);
+      expect(res6.reason).toBe('PIN_LOCKED');
     });
   });
 });

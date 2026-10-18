@@ -1,23 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { prisma } from './prisma';
-import { reserveStockTransaction, restoreStockTransaction, cancelOrderAndRestoreStock } from './inventory';
+import { reserveStockTransaction, cancelOrderAndRestoreStock } from './inventory';
+import { verifyPinAttemptAtomic } from './pickup';
 
-describe('Inventory & Concurrency Service', () => {
+const isSkipped = process.env.SKIP_DB_TESTS === '1';
+
+describe.skipIf(isSkipped)('Inventory & Concurrency Service', () => {
   let businessId: string;
   let testUserId: string;
-  let dbAvailable = false;
-
-  beforeAll(async () => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      dbAvailable = true;
-    } catch {
-      console.warn('\n⚠️ [NOTICE] PostgreSQL server not running at localhost:5432. Skipping live DB integration tests. (Run "docker compose up -d" to execute live DB tests).');
-    }
-  });
 
   beforeEach(async () => {
-    if (!dbAvailable) return;
+    // Fails immediately if DB is unreachable
+    await prisma.$queryRaw`SELECT 1`;
     // Clean up test data
     await prisma.orderItem.deleteMany();
     await prisma.paymentTransaction.deleteMany();
@@ -42,9 +36,9 @@ describe('Inventory & Concurrency Service', () => {
         userId: user.id,
         businessName: 'Chustiy Bakery',
         category: 'Bakery',
-        city: 'Tashkent',
-        district: 'Chilanzar',
-        address: 'Chilanzar 5',
+        city: 'Andijon',
+        district: 'Andijon shahar',
+        address: 'Bobur shox ko‘chasi 12',
         phone: '+998901234567',
       },
     });
@@ -52,7 +46,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   afterEach(async () => {
-    if (!dbAvailable) return;
     await prisma.orderItem.deleteMany();
     await prisma.paymentTransaction.deleteMany();
     await prisma.order.deleteMany();
@@ -62,7 +55,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('atomically decrements stock and keeps ACTIVE if quantity remains', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
@@ -90,7 +82,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('marks listing as SOLD_OUT when quantity reaches 0', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
@@ -118,7 +109,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('prevents overselling and throws error if requested quantity exceeds stock', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
@@ -150,12 +140,11 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('restores stock and switches SOLD_OUT back to ACTIVE on order cancellation', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
         title: 'Evening Plov Portion',
-        description: 'Tashkent wedding plov surplus',
+        description: 'Andijan wedding plov surplus',
         category: 'Meals',
         originalPrice: 40000,
         discountPercentage: 35,
@@ -203,7 +192,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('handles 10 concurrent cancellations of the same order restoring stock exactly once', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
@@ -270,7 +258,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('does not reactivate listing to ACTIVE upon cancellation if listing has expired', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
@@ -322,7 +309,6 @@ describe('Inventory & Concurrency Service', () => {
   });
 
   it('does not reactivate listing to ACTIVE upon cancellation if listing was suspended by admin', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId,
@@ -371,5 +357,46 @@ describe('Inventory & Concurrency Service', () => {
     expect(updatedListing?.quantity).toBe(1);
     // MUST NOT be ACTIVE because it was suspended
     expect(updatedListing?.status).toBe('SUSPENDED');
+  });
+
+  it('atomically increments failedPinAttempts on incorrect PIN, but does NOT increment on correct PIN', async () => {
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: 'BUP-PIN-TEST-001',
+        customerId: testUserId,
+        businessId,
+        totalOriginal: 20000,
+        totalDiscounted: 12000,
+        pickupCode: 'BUP-PIN1',
+        pinCode: '4821',
+        failedPinAttempts: 0,
+        isPinLocked: false,
+        pickupStart: new Date(),
+        pickupEnd: new Date(Date.now() + 3600000),
+        status: 'CONFIRMED',
+      },
+    });
+
+    // 1. Correct PIN attempt
+    const correctResult = await prisma.$transaction((tx) =>
+      verifyPinAttemptAtomic(tx, order.id, '4821')
+    );
+    expect(correctResult.success).toBe(true);
+    expect(correctResult.isLocked).toBe(false);
+
+    const orderAfterCorrect = await prisma.order.findUnique({ where: { id: order.id } });
+    expect(orderAfterCorrect?.failedPinAttempts).toBe(0);
+    expect(orderAfterCorrect?.isPinLocked).toBe(false);
+
+    // 2. Incorrect PIN attempt #1
+    const fail1 = await prisma.$transaction((tx) =>
+      verifyPinAttemptAtomic(tx, order.id, '9999')
+    );
+    expect(fail1.success).toBe(false);
+    expect(fail1.remainingAttempts).toBe(4);
+
+    const orderAfterFail1 = await prisma.order.findUnique({ where: { id: order.id } });
+    expect(orderAfterFail1?.failedPinAttempts).toBe(1);
+    expect(orderAfterFail1?.isPinLocked).toBe(false);
   });
 });

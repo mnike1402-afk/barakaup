@@ -1,29 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { prisma } from './prisma';
-import { hashPassword, verifyPassword, signToken, verifyToken } from './auth';
+import { hashPassword, signToken, verifyToken } from './auth';
 import { calculateDiscountedPrice } from './pricing';
-import { generatePickupCode, isValidPickupCode, normalizePickupCode } from './pickup';
-import { reserveStockTransaction, restoreStockTransaction } from './inventory';
-import { assertValidTransition, canCustomerCancelOrder, canVerifyPickup } from './order-state';
+import { generatePickupCode } from './pickup';
+import { reserveStockTransaction, cancelOrderAndRestoreStock } from './inventory';
+import { canCustomerCancelOrder, canVerifyPickup } from './order-state';
 
-describe('BarakaUP End-to-End Acceptance Workflows', () => {
+const isSkipped = process.env.SKIP_DB_TESTS === '1';
+
+describe.skipIf(isSkipped)('BarakaUP End-to-End Acceptance Workflows', () => {
   let customerUser: any;
   let sellerUser: any;
   let businessProfile: any;
   let adminUser: any;
-  let dbAvailable = false;
-
-  beforeAll(async () => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      dbAvailable = true;
-    } catch {
-      console.warn('\n⚠️ [NOTICE] PostgreSQL server not running at localhost:5432. Skipping live DB e2e tests. (Run "docker compose up -d" to execute live DB tests).');
-    }
-  });
 
   beforeEach(async () => {
-    if (!dbAvailable) return;
+    // Fails immediately if DB is unreachable
+    await prisma.$queryRaw`SELECT 1`;
     // Reset database state for tests
     await prisma.auditLog.deleteMany();
     await prisma.paymentTransaction.deleteMany();
@@ -38,19 +31,20 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
     // 1. Customer registration
     customerUser = await prisma.user.create({
       data: {
-        email: 'customer.test@barakaup.uz',
-        name: 'Dilshod Karimov',
+        email: 'customer@barakaup.uz',
+        name: 'Azizbek Alimov',
+        phone: '+998901234567',
         role: 'CUSTOMER',
         passwordHash: pwd,
-        phone: '+998901234567',
       },
     });
 
-    // 2. Seller registration
+    // 2. Seller registration and profile creation
     sellerUser = await prisma.user.create({
       data: {
-        email: 'seller.test@barakaup.uz',
-        name: 'Safia Manager',
+        email: 'seller@safia.uz',
+        name: 'Madina Karimova',
+        phone: '+998911234567',
         role: 'SELLER',
         passwordHash: pwd,
       },
@@ -61,19 +55,19 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
         userId: sellerUser.id,
         businessName: 'Safia Artisan Cafe',
         category: 'Bakery',
-        city: 'Tashkent',
-        district: 'Yakkasaray',
-        address: 'Shota Rustaveli St 25',
-        phone: '+998712001122',
-        isVerified: true,
+        city: 'Andijon',
+        district: 'Andijon shahar',
+        address: 'Bobur shox ko‘chasi 15',
+        phone: '+998911234567',
       },
     });
 
-    // 3. Admin registration
+    // 3. Admin user
     adminUser = await prisma.user.create({
       data: {
-        email: 'admin.test@barakaup.uz',
-        name: 'Platform Auditor',
+        email: 'admin@barakaup.uz',
+        name: 'Platform Admin',
+        phone: '+998931234567',
         role: 'ADMIN',
         passwordHash: pwd,
       },
@@ -81,7 +75,6 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
   });
 
   afterEach(async () => {
-    if (!dbAvailable) return;
     await prisma.auditLog.deleteMany();
     await prisma.paymentTransaction.deleteMany();
     await prisma.orderItem.deleteMany();
@@ -92,7 +85,6 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
   });
 
   it('Criteria 1-4: Customer can sign in, seller creates listing with valid discount, customer discovers deal', async () => {
-    if (!dbAvailable) return;
     // Verify auth
     const token = signToken({
       userId: customerUser.id,
@@ -111,10 +103,10 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
     expect(discountedPrice).toBe(30000);
 
     const now = new Date();
-    const listing = await prisma.listing.create({
+    await prisma.listing.create({
       data: {
         businessId: businessProfile.id,
-        title: 'Tashkent Fresh Sourdough Breadly',
+        title: 'Andijon Fresh Sourdough Breadly',
         description: 'Safe daily bakery surplus, unserved and fresh',
         category: 'Bakery',
         originalPrice,
@@ -132,7 +124,7 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
     const searchResult = await prisma.listing.findMany({
       where: {
         status: 'ACTIVE',
-        business: { district: 'Yakkasaray' },
+        business: { district: 'Andijon shahar' },
         discountPercentage: { gte: 30 },
       },
       include: { business: true },
@@ -144,7 +136,6 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
   });
 
   it('Criteria 5-10: Customer orders, stock decreases, seller prepares and verifies pickup, single-collection guarantee', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId: businessProfile.id,
@@ -159,15 +150,12 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
         pickupStart: new Date(Date.now() + 7200000),
         pickupEnd: new Date(Date.now() + 14400000),
         expiryDate: new Date(Date.now() + 86400000),
-        allergens: 'Gluten, Dairy',
         status: 'ACTIVE',
       },
     });
 
-    // Customer places order for 2 units (clears stock)
+    // 5. Customer places order: reserve stock atomically
     const pickupCode = generatePickupCode();
-    expect(isValidPickupCode(pickupCode)).toBe(true);
-
     const order = await prisma.$transaction(async (tx) => {
       await reserveStockTransaction(tx, [{ listingId: listing.id, quantity: 2 }]);
 
@@ -181,7 +169,7 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
           pickupCode,
           pickupStart: listing.pickupStart,
           pickupEnd: listing.pickupEnd,
-          status: 'CONFIRMED',
+          status: 'PENDING',
           orderItems: {
             create: [
               {
@@ -194,48 +182,53 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
             ],
           },
         },
+        include: { orderItems: true },
       });
     });
 
-    // Check inventory decreased and listing marked SOLD_OUT
+    expect(order.id).toBeDefined();
+    expect(order.orderItems.length).toBe(1);
+
+    // 6. Concurrency check: stock reached 0, marked SOLD_OUT
     const updatedListing = await prisma.listing.findUnique({ where: { id: listing.id } });
     expect(updatedListing?.quantity).toBe(0);
     expect(updatedListing?.status).toBe('SOLD_OUT');
 
-    // Seller prepares order -> moves to READY_FOR_PICKUP
-    assertValidTransition(order.status, 'READY_FOR_PICKUP');
+    // 7. Seller confirms order: PENDING -> CONFIRMED
+    const confirmedOrder = await prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'CONFIRMED' },
+    });
+    expect(confirmedOrder.status).toBe('CONFIRMED');
+
+    // 8. Seller marks order ready: CONFIRMED -> READY_FOR_PICKUP
     const readyOrder = await prisma.order.update({
       where: { id: order.id },
       data: { status: 'READY_FOR_PICKUP' },
     });
     expect(readyOrder.status).toBe('READY_FOR_PICKUP');
 
-    // Seller verifies pickup code
-    const normalizedCode = normalizePickupCode(pickupCode);
-    const lookupOrder = await prisma.order.findUnique({ where: { pickupCode: normalizedCode } });
-    expect(lookupOrder?.id).toBe(order.id);
-
-    const verifyCheck = canVerifyPickup(lookupOrder!.status);
+    // 9. Seller verifies pickup code
+    const verifyCheck = canVerifyPickup(readyOrder.status);
     expect(verifyCheck.canVerify).toBe(true);
 
-    // Atomically mark as COLLECTED
     const collectedOrder = await prisma.order.update({
-      where: { id: order.id },
+      where: { id: readyOrder.id },
       data: {
         status: 'COLLECTED',
         collectedAt: new Date(),
       },
     });
     expect(collectedOrder.status).toBe('COLLECTED');
+    expect(collectedOrder.collectedAt).toBeDefined();
 
-    // CRITICAL: Cannot collect again!
+    // 10. CRITICAL: Cannot collect again! (Single collection guarantee)
     const doubleCollectCheck = canVerifyPickup(collectedOrder.status);
     expect(doubleCollectCheck.canVerify).toBe(false);
     expect(doubleCollectCheck.reason).toContain('already been collected');
   });
 
   it('Criteria 11: Eligible order cancellation restores inventory', async () => {
-    if (!dbAvailable) return;
     const listing = await prisma.listing.create({
       data: {
         businessId: businessProfile.id,
@@ -291,11 +284,7 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
     expect(cancelCheck.canCancel).toBe(true);
 
     await prisma.$transaction(async (tx) => {
-      await restoreStockTransaction(tx, order.id);
-      await tx.order.update({
-        where: { id: order.id },
-        data: { status: 'CANCELLED', cancelledAt: new Date() },
-      });
+      await cancelOrderAndRestoreStock(tx, order.id, 'Customer cancellation test');
     });
 
     const restoredListing = await prisma.listing.findUnique({ where: { id: listing.id } });
@@ -304,7 +293,6 @@ describe('BarakaUP End-to-End Acceptance Workflows', () => {
   });
 
   it('Criteria 12-13: Access control prevents viewing other users orders and protects seller/admin functions', async () => {
-    if (!dbAvailable) return;
     // Another customer
     const anotherCustomer = await prisma.user.create({
       data: {

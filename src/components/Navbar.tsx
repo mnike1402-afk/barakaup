@@ -25,22 +25,9 @@ import {
 import { useFavorites } from '@/context/FavoritesContext';
 import { sound } from '@/lib/sound';
 
-export const CITIES_AND_DISTRICTS: Record<string, string[]> = {
-  Tashkent: [
-    'All Districts',
-    'Chilanzar',
-    'Mirabad',
-    'Mirzo Ulugbek',
-    'Yakkasaray',
-    'Yunusabad',
-    'Shaykhontokhur',
-    'Yashnabad',
-    'Uchtepa',
-    'Sergeli',
-  ],
-  Samarkand: ['All Districts', 'City Center', 'Siyob', 'Bagishamal'],
-  Bukhara: ['All Districts', 'Old Town', 'Gijduvan Ave'],
-};
+import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME, ANDIJAN_DISTRICTS } from '@/lib/geo';
+export { CITIES_AND_DISTRICTS };
+
 
 const LANGUAGES: { code: Language; label: string; flag: string }[] = [
   { code: 'uz', label: "O'zbekcha", flag: '🇺🇿' },
@@ -67,8 +54,9 @@ export default function Navbar() {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
 
-  const [selectedCity, setSelectedCity] = useState('Tashkent');
-  const [selectedDistrict, setSelectedDistrict] = useState('Yunusabad');
+  const [selectedCity, setSelectedCity] = useState(ANDIJAN_REGION_NAME);
+  const [selectedDistrict, setSelectedDistrict] = useState('Andijon shahri');
+
 
   const currentLangObj = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
 

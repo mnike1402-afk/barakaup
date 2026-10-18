@@ -21,7 +21,8 @@ import { useToast } from '@/context/ToastContext';
 import { logger } from '@/lib/logger';
 import { sound } from '@/lib/sound';
 import PickupCountdown from '@/components/PickupCountdown';
-import { CITIES_AND_DISTRICTS } from '@/components/Navbar';
+import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME } from '@/lib/geo';
+
 import { Heart } from 'lucide-react';
 
 interface ListingItem {
@@ -64,8 +65,9 @@ export default function MarketplacePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
-  const [city, setCity] = useState('Tashkent');
+  const [city, setCity] = useState(ANDIJAN_REGION_NAME);
   const [district, setDistrict] = useState('All Districts');
+
   const [minDiscount, setMinDiscount] = useState<number | ''>('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { Store, MapPin, Phone, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { CITIES_AND_DISTRICTS } from '@/components/Navbar';
+import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME } from '@/lib/geo';
 import { logger } from '@/lib/logger';
 
 export default function SellerProfilePage() {
@@ -17,8 +17,8 @@ export default function SellerProfilePage() {
 
   const [businessName, setBusinessName] = useState('');
   const [category, setCategory] = useState('');
-  const [city, setCity] = useState('Tashkent');
-  const [district, setDistrict] = useState('Chilanzar');
+  const [city, setCity] = useState(ANDIJAN_REGION_NAME);
+  const [district, setDistrict] = useState('Andijon shahri');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [bio, setBio] = useState('');
@@ -33,14 +33,15 @@ export default function SellerProfilePage() {
           if (data.profile) {
             setBusinessName(data.profile.businessName || '');
             setCategory(data.profile.category || 'Bakery');
-            setCity(data.profile.city || 'Tashkent');
-            setDistrict(data.profile.district || 'Chilanzar');
+            setCity(data.profile.city || ANDIJAN_REGION_NAME);
+            setDistrict(data.profile.district || 'Andijon shahri');
             setAddress(data.profile.address || '');
             setPhone(data.profile.phone || '');
             setBio(data.profile.bio || '');
           }
         }
       } catch (e) {
+
         logger.error('Failed to load seller profile', e);
       } finally {
         setLoading(false);

@@ -53,24 +53,24 @@ async function main() {
   const safiaBusiness = await prisma.businessProfile.create({
     data: {
       userId: safiaUser.id,
-      businessName: 'Safia Bakery & Cafe',
+      businessName: 'Andijon Tandir Nonvoyxonasi',
       category: 'Bakery',
-      city: 'Tashkent',
-      district: 'Mirabad',
-      address: 'Shahrisabz St 42, Tashkent',
-      phone: '+998781400040',
-      bio: 'Leading artisanal bakery and cafe in Tashkent offering fresh pastries, cakes, and sandwiches daily.',
+      city: 'Andijon viloyati',
+      district: 'Andijon shahri',
+      address: 'Bobur shoh ko‘chasi 12, Birlik MFY, Andijon',
+      phone: '+998742234567',
+      bio: 'Andijonning mashhur issiq tandir nonlari, patirlari va kechki pishiriqlari.',
       bannerImage: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
       isVerified: true,
     },
   });
 
-  // 4. Demo Seller 2: Breadly Artisan Bakery
+  // 4. Demo Seller 2: Vodiy Shirinliklari
   const breadlyUser = await prisma.user.create({
     data: {
-      email: 'seller@breadly.uz',
-      name: 'Temur Breadly Owner',
-      phone: '+998909876543',
+      email: 'seller@vodiy.uz',
+      name: 'Temur Shirinliklar Egasi',
+      phone: '+998916113344',
       role: 'SELLER',
       passwordHash,
     },
@@ -79,24 +79,24 @@ async function main() {
   const breadlyBusiness = await prisma.businessProfile.create({
     data: {
       userId: breadlyUser.id,
-      businessName: 'Breadly Artisan Bakery',
+      businessName: 'Vodiy Shirinliklari Qandolatchilik',
       category: 'Cafe',
-      city: 'Tashkent',
-      district: 'Yakkasaray',
-      address: 'Shota Rustaveli St 18, Tashkent',
-      phone: '+998909876543',
-      bio: 'European style sourdough breads, specialty coffee, and daily fresh pastries.',
+      city: 'Andijon viloyati',
+      district: 'Andijon shahri',
+      address: 'Fitrat ko‘chasi 8, Yangi turmush MFY, Andijon',
+      phone: '+998916113344',
+      bio: 'Yevropa va milliy shirinliklar, maxsus kofe hamda yangi pishiriqlar.',
       bannerImage: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
       isVerified: true,
     },
   });
 
-  // 5. Demo Seller 3: Chustiy Osh Markazi
+  // 5. Demo Seller 3: Bobur Osh Markazi
   const chustiyUser = await prisma.user.create({
     data: {
-      email: 'seller@chustiy.uz',
-      name: 'Bahriddin Chustiy Chef',
-      phone: '+998977654321',
+      email: 'seller@boburosh.uz',
+      name: 'Bahriddin Oshpaz',
+      phone: '+998905251122',
       role: 'SELLER',
       passwordHash,
     },
@@ -105,24 +105,24 @@ async function main() {
   const chustiyBusiness = await prisma.businessProfile.create({
     data: {
       userId: chustiyUser.id,
-      businessName: 'Chustiy Osh & Milliy Taomlar',
+      businessName: 'Bobur Osh Markazi',
       category: 'Restaurant',
-      city: 'Tashkent',
-      district: 'Chilanzar',
-      address: 'Chilanzar 3-mavze, Bunyodkor Ave',
-      phone: '+998977654321',
-      bio: 'Traditional Uzbek culinary heritage. Authentic evening plov, samsa, and shashlik portions prepared fresh daily.',
+      city: 'Andijon viloyati',
+      district: 'Andijon shahri',
+      address: 'Alisher Navoiy shox ko‘chasi 45, Navro‘z MFY, Andijon',
+      phone: '+998905251122',
+      bio: 'Haqiqiy Andijon devzira oshi, somsa va milliy taomlar.',
       bannerImage: 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=800&q=80',
       isVerified: true,
     },
   });
 
-  // 6. Demo Seller 4: Korzinka Surplus Supermarket
+  // 6. Demo Seller 4: Asaka Choyxonasi & Somsa
   const korzinkaUser = await prisma.user.create({
     data: {
-      email: 'seller@korzinka.uz',
-      name: 'Korzinka Store Manager',
-      phone: '+998781401414',
+      email: 'seller@asaka.uz',
+      name: 'Mansurbek Asaka Menejer',
+      phone: '+998934448899',
       role: 'SELLER',
       passwordHash,
     },
@@ -131,17 +131,18 @@ async function main() {
   const korzinkaBusiness = await prisma.businessProfile.create({
     data: {
       userId: korzinkaUser.id,
-      businessName: 'Korzinka Supermarket (Surplus Section)',
+      businessName: 'Asaka Choyxonasi & Milliy Taomlar',
       category: 'Supermarket',
-      city: 'Tashkent',
-      district: 'Mirzo Ulugbek',
-      address: 'Buyuk Ipak Yoli St 115, Tashkent',
-      phone: '+998781401414',
-      bio: 'Safe surplus dairy, fresh fruit crates, and grocery staples approaching best-before dates at substantial discounts.',
+      city: 'Andijon viloyati',
+      district: 'Asaka tumani',
+      address: 'Asaka markazi 14, Xumo MFY, Asaka',
+      phone: '+998934448899',
+      bio: 'Asakaning mashhur tandir va varaqi somsasi, shirin choy va milliy taomlari.',
       bannerImage: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80',
       isVerified: true,
     },
   });
+
 
   // Pickup times today
   const now = new Date();

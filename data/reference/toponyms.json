@@ -1,0 +1,125 @@
+{
+  "region": {
+    "code": 1703,
+    "nameUz": "Andijon viloyati",
+    "nameRu": "Андижанская область"
+  },
+  "districts": [
+    {
+      "code": 1703401,
+      "canonicalName": "Andijon shahri",
+      "nameUz": "Andijon shahri",
+      "nameRu": "город Андижан",
+      "aliases": ["Andijon shahar", "Andijon shahr", "Андижан", "Andijan city"]
+    },
+    {
+      "code": 1703408,
+      "canonicalName": "Xonobod shahri",
+      "nameUz": "Xonobod shahri",
+      "nameRu": "город Ханабад",
+      "aliases": ["Xonobod shaxar", "Xonabod shahar", "Xonabod shaxar", "Ханабад", "Khanabad"]
+    },
+    {
+      "code": 1703202,
+      "canonicalName": "Oltinko‘l tumani",
+      "nameUz": "Oltinko‘l tumani",
+      "nameRu": "Алтынкульский район",
+      "aliases": ["Oltinko'l tumani", "Oltinkol tumani", "Олтинкул", "Алтынкуль"]
+    },
+    {
+      "code": 1703203,
+      "canonicalName": "Andijon tumani",
+      "nameUz": "Andijon tumani",
+      "nameRu": "Андижанский район",
+      "aliases": ["Andijon tuman", "Андижанский район"]
+    },
+    {
+      "code": 1703206,
+      "canonicalName": "Baliqchi tumani",
+      "nameUz": "Baliqchi tumani",
+      "nameRu": "Балыкчинский район",
+      "aliases": ["Baliqchi tuman", "Балыкчи"]
+    },
+    {
+      "code": 1703209,
+      "canonicalName": "Bo‘ston tumani",
+      "nameUz": "Bo‘ston tumani",
+      "nameRu": "Бустонский район",
+      "aliases": ["Bo'ston tumani", "Bo‘z tumani", "Boz tumani", "Бустон", "Боз"]
+    },
+    {
+      "code": 1703210,
+      "canonicalName": "Buloqboshi tumani",
+      "nameUz": "Buloqboshi tumani",
+      "nameRu": "Булакбашинский район",
+      "aliases": ["Buloqboshi tuman", "Булакбаши"]
+    },
+    {
+      "code": 1703211,
+      "canonicalName": "Jalaquduq tumani",
+      "nameUz": "Jalaquduq tumani",
+      "nameRu": "Джалакудукский район",
+      "aliases": ["Jalolquduq tumani", "Жалакудук"]
+    },
+    {
+      "code": 1703214,
+      "canonicalName": "Izboskan tumani",
+      "nameUz": "Izboskan tumani",
+      "nameRu": "Избасканский район",
+      "aliases": ["Izboskan tuman", "Избаскан"]
+    },
+    {
+      "code": 1703217,
+      "canonicalName": "Ulug‘nor tumani",
+      "nameUz": "Ulug‘nor tumani",
+      "nameRu": "Улугнорский район",
+      "aliases": ["Ulug'nor tumani", "Ulugnor tumani", "Улугнор"]
+    },
+    {
+      "code": 1703220,
+      "canonicalName": "Qo‘rg‘ontepa tumani",
+      "nameUz": "Qo‘rg‘ontepa tumani",
+      "nameRu": "Кургантепинский район",
+      "aliases": ["Qo'rg'ontepa tumani", "Qurgontepa tumani", "Кургантепа"]
+    },
+    {
+      "code": 1703224,
+      "canonicalName": "Asaka tumani",
+      "nameUz": "Asaka tumani",
+      "nameRu": "Асакинский район",
+      "aliases": ["Asaka tuman", "Асака"]
+    },
+    {
+      "code": 1703227,
+      "canonicalName": "Marhamat tumani",
+      "nameUz": "Marhamat tumani",
+      "nameRu": "Мархаматский район",
+      "aliases": ["Marxamat tumani", "Marhamat tuman", "Мархамат"]
+    },
+    {
+      "code": 1703230,
+      "canonicalName": "Shahrixon tumani",
+      "nameUz": "Shahrixon tumani",
+      "nameRu": "Шахриханский район",
+      "aliases": ["Shaxrixon tumani", "Shahrixon tuman", "Шахрихан"]
+    },
+    {
+      "code": 1703232,
+      "canonicalName": "Paxtaobod tumani",
+      "nameUz": "Paxtaobod tumani",
+      "nameRu": "Пахтаабадский район",
+      "aliases": ["Paxtaobod tuman", "Пахтаабад"]
+    },
+    {
+      "code": 1703236,
+      "canonicalName": "Xo‘jaobod tumani",
+      "nameUz": "Xo‘jaobod tumani",
+      "nameRu": "Ходжаабадский район",
+      "aliases": ["Xo'jaobod tumani", "Xojaobod tumani", "Ходжаабад"]
+    }
+  ],
+  "missingMahallaSoato": {
+    "1703230_Baxor": "1703230076",
+    "1703203_Oʻrikzor 2": "1703203072"
+  }
+}

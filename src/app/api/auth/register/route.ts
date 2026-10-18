@@ -58,9 +58,10 @@ export async function POST(request: Request) {
                 create: {
                   businessName: data.businessName || `${data.name}'s Kitchen`,
                   category: data.category || 'Bakery',
-                  city: data.city || 'Tashkent',
-                  district: data.district || 'Chilanzar',
-                  address: data.address || 'Tashkent, Uzbekistan',
+                  city: data.city || 'Andijon viloyati',
+                  district: data.district || 'Andijon shahri',
+                  address: data.address || 'Andijon, O‘zbekiston',
+
                   phone: data.phone || '+998900000000',
                   isVerified: true,
                 },

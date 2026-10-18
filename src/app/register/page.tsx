@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { Store, User, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
-import { CITIES_AND_DISTRICTS } from '@/components/Navbar';
+import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME } from '@/lib/geo';
 
 export default function RegisterPage() {
   const [role, setRole] = useState<'CUSTOMER' | 'SELLER'>('CUSTOMER');
@@ -17,9 +17,10 @@ export default function RegisterPage() {
   // Seller business fields
   const [businessName, setBusinessName] = useState('');
   const [category, setCategory] = useState('Bakery');
-  const [city, setCity] = useState('Tashkent');
-  const [district, setDistrict] = useState('Chilanzar');
+  const [city, setCity] = useState(ANDIJAN_REGION_NAME);
+  const [district, setDistrict] = useState('Andijon shahri');
   const [address, setAddress] = useState('');
+
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -491,7 +491,8 @@ export default function HomePage() {
           <div>
             <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
               <MapPin className="w-3.5 h-3.5" />
-              <span>{language === 'ru' ? 'Карта заведений Ташкента' : language === 'uz' ? 'Toshkent shahri xaritasi' : 'Tashkent Store Map'}</span>
+              <span>{language === 'ru' ? 'Карта заведений Андижана' : language === 'uz' ? 'Andijon shahri va viloyati xaritasi' : 'Andijan Store Map'}</span>
+
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight">
               {t.mapTitle}

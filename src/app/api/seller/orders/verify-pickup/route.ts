@@ -89,11 +89,11 @@ export async function POST(request: Request) {
         throw new Error(check.reason || 'Order cannot be collected');
       }
 
-      // 4. Mark as COLLECTED
+      // 4. Mark as COMPLETED
       const updated = await tx.order.update({
         where: { id: order.id },
         data: {
-          status: 'COLLECTED',
+          status: 'COMPLETED',
           collectedAt: new Date(),
         },
       });

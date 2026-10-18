@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { QrCode, Maximize2, Copy, Check, Share2, Sparkles, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { QrCode, Maximize2, Copy, Check, Share2, X, Hash } from 'lucide-react';
+import QRCode from 'qrcode';
 import { sound } from '@/lib/sound';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -9,67 +10,32 @@ interface PickupQRCodeProps {
   code: string;
   orderNumber: string;
   businessName: string;
+  pinCode?: string | null;
+  qrToken?: string | null;
 }
 
-// Generate a deterministic 21x21 visual QR matrix seeded by the code string
-function generateQRMatrix(code: string): boolean[][] {
-  const size = 21;
-  const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-
-  // Finder pattern helper (7x7)
-  const addFinder = (top: number, left: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        matrix[top + r][left + c] = isBorder || isCenter;
-      }
-    }
-  };
-
-  // Top-left, top-right, bottom-left finders
-  addFinder(0, 0);
-  addFinder(0, 14);
-  addFinder(14, 0);
-
-  // Timing patterns
-  for (let i = 8; i < 13; i++) {
-    matrix[6][i] = i % 2 === 0;
-    matrix[i][6] = i % 2 === 0;
-  }
-
-  // Deterministic data fill based on code character hashes
-  let hash = 0;
-  for (let i = 0; i < code.length; i++) {
-    hash = (hash << 5) - hash + code.charCodeAt(i);
-    hash |= 0;
-  }
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      // Skip finders & separators
-      const inFinder1 = r < 8 && c < 8;
-      const inFinder2 = r < 8 && c > 12;
-      const inFinder3 = r > 12 && c < 8;
-      const inTiming = r === 6 || c === 6;
-
-      if (!inFinder1 && !inFinder2 && !inFinder3 && !inTiming) {
-        // pseudo-random pseudo-qr pattern
-        const val = ((r * 31 + c * 17) ^ hash) % 3 === 0;
-        matrix[r][c] = val;
-      }
-    }
-  }
-
-  return matrix;
-}
-
-export default function PickupQRCode({ code, orderNumber, businessName }: PickupQRCodeProps) {
+export default function PickupQRCode({ code, orderNumber, businessName, pinCode, qrToken }: PickupQRCodeProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedPin, setCopiedPin] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const { t, language } = useLanguage();
 
-  const matrix = generateQRMatrix(code);
+  const qrPayload = qrToken || `BUP-QR:${orderNumber}:${code}:${pinCode || ''}`;
+
+  useEffect(() => {
+    QRCode.toDataURL(qrPayload, {
+      width: 320,
+      margin: 2,
+      color: {
+        dark: '#060C08',
+        light: '#FFFFFF',
+      },
+      errorCorrectionLevel: 'M',
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch((err) => console.error('Failed generating real QR code:', err));
+  }, [qrPayload]);
 
   const copyCode = () => {
     navigator.clipboard.writeText(code);
@@ -78,14 +44,24 @@ export default function PickupQRCode({ code, orderNumber, businessName }: Pickup
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyPin = () => {
+    if (pinCode) {
+      navigator.clipboard.writeText(pinCode);
+      sound.playPing();
+      setCopiedPin(true);
+      setTimeout(() => setCopiedPin(false), 2000);
+    }
+  };
+
   const shareToTelegram = () => {
     sound.playPop();
+    const pinText = pinCode ? ` (PIN: ${pinCode})` : '';
     const text =
       language === 'ru'
-        ? `Мой заказ в BarakaUP: #${orderNumber} (${businessName}). Код выдачи: ${code}`
+        ? `Мой заказ в BarakaUP: #${orderNumber} (${businessName}). Код: ${code}${pinText}`
         : language === 'uz'
-        ? `Mening BarakaUP buyurtmam: #${orderNumber} (${businessName}). Olib ketish kodi: ${code}`
-        : `My BarakaUP pickup order: #${orderNumber} (${businessName}). Code: ${code}`;
+        ? `Mening BarakaUP buyurtmam: #${orderNumber} (${businessName}). Kod: ${code}${pinText}`
+        : `My BarakaUP pickup order: #${orderNumber} (${businessName}). Code: ${code}${pinText}`;
     const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   };
@@ -93,7 +69,7 @@ export default function PickupQRCode({ code, orderNumber, businessName }: Pickup
   return (
     <div className="space-y-4">
       {/* Visual QR Container */}
-      <div className="relative p-5 rounded-3xl bg-black/60 border border-emerald-500/40 shadow-[0_0_30px_rgba(34,197,94,0.18)] flex flex-col items-center text-center space-y-3 group">
+      <div className="relative p-5 rounded-3xl bg-black/60 border border-emerald-500/40 shadow-[0_0_30px_rgba(34,197,94,0.18)] flex flex-col items-center text-center space-y-4 group">
         <div className="flex items-center justify-between w-full text-xs text-stone-400 pb-1">
           <span className="flex items-center gap-1.5 font-bold text-emerald-400">
             <QrCode className="w-4 h-4" />
@@ -108,48 +84,70 @@ export default function PickupQRCode({ code, orderNumber, businessName }: Pickup
           </button>
         </div>
 
-        {/* SVG Matrix */}
+        {/* Real Decodable QR Image */}
         <div
           onClick={() => setModalOpen(true)}
-          className="cursor-pointer bg-white p-3 rounded-2xl shadow-lg border-2 border-emerald-500/40 hover:scale-105 transition-transform"
+          className="cursor-pointer bg-white p-3 rounded-2xl shadow-lg border-2 border-emerald-500/40 hover:scale-105 transition-transform flex items-center justify-center min-w-[150px] min-h-[150px]"
         >
-          <svg
-            viewBox="0 0 21 21"
-            className="w-36 h-36 sm:w-40 sm:h-40"
-            shapeRendering="crispEdges"
-          >
-            {matrix.map((row, r) =>
-              row.map((active, c) => (
-                <rect
-                  key={`${r}-${c}`}
-                  x={c}
-                  y={r}
-                  width="1"
-                  height="1"
-                  fill={active ? '#060C08' : '#ffffff'}
-                />
-              ))
-            )}
-          </svg>
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt={`QR Code for Order ${orderNumber}`}
+              className="w-36 h-36 sm:w-40 sm:h-40 object-contain rounded-lg"
+            />
+          ) : (
+            <div className="w-36 h-36 sm:w-40 sm:h-40 bg-stone-100 animate-pulse rounded-lg flex items-center justify-center text-stone-400 text-xs font-mono">
+              Generating...
+            </div>
+          )}
         </div>
 
-        {/* 6-Character Big Code */}
-        <div className="space-y-1">
-          <div className="text-[10px] uppercase font-bold text-stone-400 tracking-wider">
-            {t.pickupCodeTitle}
-          </div>
-          <div className="flex items-center justify-center gap-2">
-            <span className="font-mono text-2xl font-black tracking-widest text-emerald-400 bg-black/50 px-4 py-1.5 rounded-xl border border-emerald-500/30">
-              {code}
+        {/* Credentials Row: Pickup Code + PIN */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-sm">
+          {/* Pickup Code */}
+          <div className="bg-[#0B150E] border border-emerald-500/30 rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-inner">
+            <span className="text-[10px] uppercase font-bold text-stone-400 tracking-wider">
+              {t.pickupCodeTitle || 'Pickup Code'}
             </span>
-            <button
-              onClick={copyCode}
-              className="p-2 rounded-xl bg-[#0E1811] hover:bg-[#14241a] border border-emerald-500/30 text-stone-300 hover:text-emerald-400 transition-colors"
-              title={t.orderCopyCode}
-            >
-              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            </button>
+            <div className="flex items-center gap-1.5 mt-1">
+              <span className="font-mono text-xl font-black tracking-widest text-emerald-400">
+                {code}
+              </span>
+              <button
+                onClick={copyCode}
+                className="p-1.5 rounded-lg bg-black/40 hover:bg-emerald-950 border border-emerald-500/20 text-stone-300 hover:text-emerald-400 transition-colors"
+                title={t.orderCopyCode || 'Copy'}
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
+
+          {/* 4-Digit Numeric PIN Fallback */}
+          {pinCode ? (
+            <div className="bg-[#0B150E] border border-amber-500/40 rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-inner">
+              <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider flex items-center gap-1">
+                <Hash className="w-3 h-3" />
+                <span>Verbal PIN</span>
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="font-mono text-xl font-black tracking-widest text-amber-300">
+                  {pinCode}
+                </span>
+                <button
+                  onClick={copyPin}
+                  className="p-1.5 rounded-lg bg-black/40 hover:bg-amber-950 border border-amber-500/20 text-stone-300 hover:text-amber-400 transition-colors"
+                  title="Copy PIN"
+                >
+                  {copiedPin ? <Check className="w-3.5 h-3.5 text-amber-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-[#0B150E] border border-stone-800 rounded-2xl p-2.5 flex flex-col items-center justify-center text-stone-500 text-xs">
+              <span>Standard Order</span>
+            </div>
+          )}
         </div>
 
         {/* Quick Actions */}
@@ -194,31 +192,28 @@ export default function PickupQRCode({ code, orderNumber, businessName }: Pickup
               </p>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl inline-block shadow-2xl mx-auto border-4 border-emerald-400">
-              <svg
-                viewBox="0 0 21 21"
-                className="w-56 h-56"
-                shapeRendering="crispEdges"
-              >
-                {matrix.map((row, r) =>
-                  row.map((active, c) => (
-                    <rect
-                      key={`${r}-${c}`}
-                      x={c}
-                      y={r}
-                      width="1"
-                      height="1"
-                      fill={active ? '#060C08' : '#ffffff'}
-                    />
-                  ))
-                )}
-              </svg>
+            <div className="bg-white p-4 rounded-3xl inline-block shadow-2xl mx-auto border-4 border-emerald-400">
+              {qrDataUrl && (
+                <img
+                  src={qrDataUrl}
+                  alt={`QR Code for Order ${orderNumber}`}
+                  className="w-56 h-56 object-contain rounded-xl"
+                />
+              )}
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-2">
               <div className="font-mono text-3xl font-black tracking-widest text-emerald-400 bg-black/60 py-2 px-4 rounded-2xl border border-emerald-500/40 inline-block shadow-lg">
                 {code}
               </div>
+              {pinCode && (
+                <div className="flex items-center justify-center gap-2">
+                  <span className="text-xs text-stone-400 font-bold">Og‘zaki PIN:</span>
+                  <span className="font-mono text-xl font-black text-amber-300 bg-black/60 px-3 py-1 rounded-xl border border-amber-500/40">
+                    {pinCode}
+                  </span>
+                </div>
+              )}
               <p className="text-[11px] text-stone-400">
                 Buyurtma: #{orderNumber}
               </p>

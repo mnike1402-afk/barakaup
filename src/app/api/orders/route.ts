@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { reserveStockTransaction } from '@/lib/inventory';
-import { generatePickupCode } from '@/lib/pickup';
+import { generatePickupCode, generatePinCode, generateQrToken } from '@/lib/pickup';
 import { getPaymentProvider } from '@/lib/payments';
 import { checkRateLimit, ORDERS_RATE_LIMIT, getClientIp, createRateLimitResponse } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
@@ -15,7 +15,7 @@ const createOrderSchema = z.object({
       quantity: z.number().int().min(1, 'Quantity must be at least 1'),
     })
   ).min(1, 'At least one item is required in the order'),
-  paymentMethod: z.enum(['MOCK', 'CLICK', 'PAYME']).default('MOCK'),
+  paymentMethod: z.enum(['MOCK', 'CLICK', 'PAYME', 'UZUM', 'CASH']).default('MOCK'),
 });
 
 export async function POST(request: Request) {
@@ -30,6 +30,49 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const data = createOrderSchema.parse(body);
+
+    // CASH Policy Pre-Validation
+    if (data.paymentMethod === 'CASH') {
+      const customerRecord = await prisma.user.findUnique({
+        where: { id: user.userId },
+        select: { noShowCount: true },
+      });
+      const settings = (await prisma.platformSettings.findUnique({
+        where: { id: 'global' },
+      })) || {
+        maxNoShowAllowed: 2,
+        maxUncollectedCash: 2,
+        maxUncollectedAmount: 150000,
+      };
+
+      if ((customerRecord?.noShowCount || 0) >= settings.maxNoShowAllowed) {
+        return NextResponse.json(
+          {
+            error:
+              'Naqd pulda to‘lov cheklangan (qayta kelmaslik tufayli). Faqat onlayn to‘lov (Click/Payme) qabul qilinadi.',
+          },
+          { status: 400 }
+        );
+      }
+
+      const activeCashOrders = await prisma.order.count({
+        where: {
+          customerId: user.userId,
+          paymentMethod: 'CASH',
+          status: { in: ['CONFIRMED', 'READY_FOR_PICKUP'] },
+        },
+      });
+
+      if (activeCashOrders >= settings.maxUncollectedCash) {
+        return NextResponse.json(
+          {
+            error:
+              'Sizda faol naqd buyurtmalar soni limiti tugagan. Yangi buyurtma berishdan oldin amaldagisini qabul qiling.',
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     // Concurrency-safe atomic order creation transaction
     const orderResult = await prisma.$transaction(async (tx) => {
@@ -94,7 +137,7 @@ export async function POST(request: Request) {
         pickupEnd = new Date(listings[0].pickupEnd);
       }
 
-      // 4. Generate unique pickup code and order number
+      // 4. Generate unique pickup code, 4-digit PIN, and order number
       let pickupCode = generatePickupCode();
       let exists = await tx.order.findUnique({ where: { pickupCode } });
       while (exists) {
@@ -102,27 +145,45 @@ export async function POST(request: Request) {
         exists = await tx.order.findUnique({ where: { pickupCode } });
       }
 
+      const pinCode = generatePinCode();
       const orderCount = await tx.order.count();
       const orderNumber = `BUP-${new Date().getFullYear()}-${(orderCount + 1001).toString().padStart(4, '0')}`;
+      
+      const initialStatus = data.paymentMethod === 'CASH' ? 'CONFIRMED' : (data.paymentMethod === 'MOCK' ? 'PAID' : 'CREATED');
+      const initialPaymentStatus = data.paymentMethod === 'MOCK' ? 'PAID' : 'PENDING';
+      const heldUntil = new Date(Date.now() + 10 * 60 * 1000); // 10-minute reservation hold
 
       // 5. Create Order record
-      const order = await tx.order.create({
+      let order = await tx.order.create({
         data: {
           orderNumber,
           customerId: user.userId,
           businessId,
           totalOriginal,
           totalDiscounted,
-          status: 'CONFIRMED',
+          status: initialStatus,
+          paymentStatus: initialPaymentStatus,
           pickupCode,
+          pinCode,
+          heldUntil,
           pickupStart,
           pickupEnd,
           paymentMethod: data.paymentMethod,
-          paymentStatus: 'PAID',
           orderItems: {
             create: orderItemsData,
           },
         },
+        include: {
+          orderItems: true,
+          business: true,
+        },
+      });
+
+      // Sign QR token with cryptographic HMAC bound to order ID
+      const qrToken = generateQrToken(order.id);
+      order = await tx.order.update({
+        where: { id: order.id },
+        data: { qrToken },
         include: {
           orderItems: true,
           business: true,

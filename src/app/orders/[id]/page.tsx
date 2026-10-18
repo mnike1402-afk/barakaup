@@ -15,11 +15,13 @@ import {
   Navigation,
   Printer,
   Share2,
+  Star,
 } from 'lucide-react';
 import { formatUZS } from '@/lib/pricing';
 import { canCustomerCancelOrder } from '@/lib/order-state';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/context/ToastContext';
+import { sound } from '@/lib/sound';
 import PickupQRCode from '@/components/PickupQRCode';
 import PickupCountdown from '@/components/PickupCountdown';
 
@@ -28,6 +30,8 @@ interface OrderDetail {
   orderNumber: string;
   status: string;
   pickupCode: string;
+  pinCode?: string | null;
+  qrToken?: string | null;
   pickupStart: string;
   pickupEnd: string;
   totalOriginal: number;
@@ -53,6 +57,11 @@ interface OrderDetail {
     pricePerUnit: number;
     totalPrice: number;
   }[];
+  review?: {
+    id: string;
+    rating: number;
+    comment?: string | null;
+  } | null;
 }
 
 const STATUS_STEPS = ['CONFIRMED', 'READY_FOR_PICKUP', 'COLLECTED'];
@@ -69,8 +78,37 @@ export default function OrderDetailPage({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Review states
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
   const { t, language } = useLanguage();
   const { toast, showConfirm } = useToast();
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittingReview(true);
+    try {
+      const res = await fetch(`/api/orders/${id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success(language === 'ru' ? 'Спасибо за ваш отзыв!' : 'Sharhingiz uchun katta rahmat!');
+        sound.playSuccess();
+        await fetchOrder();
+      } else {
+        toast.error(data.error || 'Sharh qoldirishda xatolik');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Xatolik yuz berdi');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const fetchOrder = async () => {
     try {
@@ -217,6 +255,8 @@ export default function OrderDetailPage({
               code={order.pickupCode}
               orderNumber={order.orderNumber}
               businessName={order.business.businessName}
+              pinCode={order.pinCode}
+              qrToken={order.qrToken}
             />
           </div>
           <div className="md:col-span-5 space-y-4">
@@ -362,8 +402,102 @@ export default function OrderDetailPage({
         </div>
       </div>
 
+      {/* Customer Review Card (Post-pickup) */}
+      {(order.status === 'COLLECTED' || order.status === 'COMPLETED') && (
+        <div className="foodloop-card rounded-3xl p-6 border border-emerald-500/25 shadow-xl space-y-4 bg-[#0E1811]">
+          <div className="flex items-center justify-between pb-2 border-b border-emerald-500/15">
+            <h2 className="text-sm font-black text-white flex items-center gap-2">
+              <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+              <span>{language === 'ru' ? 'Отзыв и оценка заведения' : 'Taassurot va Baholash'}</span>
+            </h2>
+            <span className="text-[10px] text-stone-400 font-mono">
+              {order.business.businessName}
+            </span>
+          </div>
+
+          {order.review ? (
+            <div className="p-4 rounded-2xl bg-black/40 border border-emerald-500/20 space-y-2">
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    className={`w-5 h-5 ${
+                      star <= order.review!.rating
+                        ? 'text-amber-400 fill-amber-400'
+                        : 'text-stone-600'
+                    }`}
+                  />
+                ))}
+                <span className="text-xs font-bold text-amber-400 ml-2">
+                  {order.review.rating} / 5
+                </span>
+              </div>
+              {order.review.comment && (
+                <p className="text-xs text-stone-300 italic">&ldquo;{order.review.comment}&rdquo;</p>
+              )}
+              <p className="text-[10px] text-emerald-400 font-bold">
+                ✓ {language === 'ru' ? 'Ваш отзыв принят' : 'Sharhingiz qabul qilingan'}
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleReviewSubmit} className="space-y-4">
+              <p className="text-xs text-stone-400">
+                {language === 'ru'
+                  ? 'Оцените качество полученных блюд и обслуживание в заведении:'
+                  : 'Qutqarilgan taom sifati va muassasa xizmatini baholang:'}
+              </p>
+
+              {/* Star selector */}
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setReviewRating(star)}
+                    className="p-1 hover:scale-125 transition-transform"
+                  >
+                    <Star
+                      className={`w-7 h-7 ${
+                        star <= reviewRating
+                          ? 'text-amber-400 fill-amber-400'
+                          : 'text-stone-600'
+                      }`}
+                    />
+                  </button>
+                ))}
+                <span className="text-sm font-bold text-amber-400 ml-2 font-mono">
+                  {reviewRating} / 5
+                </span>
+              </div>
+
+              <textarea
+                rows={3}
+                placeholder={
+                  language === 'ru'
+                    ? 'Ваш отзыв (необязательно, например: свежая выпечка, приветливый персонал)...'
+                    : 'Fikringiz (ixtiyoriy, masalan: taom yangi, xushmuomala xodimlar)...'
+                }
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                className="w-full px-4 py-3 bg-black/40 border border-emerald-500/20 rounded-2xl text-xs text-white placeholder-stone-500 focus:outline-hidden focus:border-emerald-400"
+              />
+
+              <button
+                type="submit"
+                disabled={submittingReview}
+                className="btn-neon text-xs font-black px-6 py-2.5 rounded-xl shadow-lg disabled:opacity-50"
+              >
+                {submittingReview
+                  ? language === 'ru' ? 'Отправка...' : 'Yuborilmoqda...'
+                  : language === 'ru' ? 'Оставить отзыв' : 'Sharhni yuborish'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
       {/* Cancellation Action */}
-      {order.status !== 'CANCELLED' && order.status !== 'COLLECTED' && (
+      {order.status !== 'CANCELLED' && order.status !== 'COLLECTED' && order.status !== 'COMPLETED' && (
         <div className="foodloop-card rounded-2xl p-4 border border-emerald-500/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs bg-[#0E1811]">
           <div>
             <p className="font-bold text-white">{t.orderCancelButton}?</p>

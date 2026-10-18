@@ -19,6 +19,8 @@ import {
   RefreshCw,
   Search,
   Flame,
+  Gavel,
+  Sliders,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
@@ -38,17 +40,28 @@ export default function AdminDashboardPage() {
   const [listings, setListings] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'LISTINGS' | 'USERS' | 'HEATMAP'>('LISTINGS');
+  const [activeTab, setActiveTab] = useState<'LISTINGS' | 'USERS' | 'HEATMAP' | 'DISPUTES' | 'SETTINGS'>('LISTINGS');
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [disputes, setDisputes] = useState<any[]>([]);
+  const [settings, setSettings] = useState<any>({
+    commissionPercentage: 15,
+    maxUncollectedCash: 2,
+    maxUncollectedAmount: 150000,
+    maxNoShowAllowed: 2,
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [resolvingDisputeId, setResolvingDisputeId] = useState<string | null>(null);
 
   const fetchAdminData = async () => {
     try {
       if (user?.role === 'ADMIN') {
-        const [statsRes, listingsRes, usersRes] = await Promise.all([
+        const [statsRes, listingsRes, usersRes, disputesRes, settingsRes] = await Promise.all([
           fetch('/api/admin/stats'),
           fetch('/api/admin/listings'),
           fetch('/api/admin/users'),
+          fetch('/api/admin/disputes'),
+          fetch('/api/admin/settings'),
         ]);
 
         if (statsRes.ok) {
@@ -62,6 +75,14 @@ export default function AdminDashboardPage() {
         if (usersRes.ok) {
           const u = await usersRes.json();
           setUsers(u.users || []);
+        }
+        if (disputesRes.ok) {
+          const d = await disputesRes.json();
+          setDisputes(d.disputes || []);
+        }
+        if (settingsRes.ok) {
+          const st = await settingsRes.json();
+          if (st.settings) setSettings(st.settings);
         }
       }
     } catch (e) {
@@ -118,6 +139,59 @@ export default function AdminDashboardPage() {
       logger.error('Failed to moderate listing', e);
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleResolveDispute = async (orderId: string, resolution: 'REFUND_CUSTOMER' | 'PAY_MERCHANT') => {
+    setResolvingDisputeId(orderId);
+    try {
+      const res = await fetch('/api/admin/disputes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId,
+          resolution,
+          note: `Admin resolution: ${resolution}`,
+        }),
+      });
+      if (res.ok) {
+        await fetchAdminData();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Nizoni hal qilishda xatolik');
+      }
+    } catch (e) {
+      logger.error('Failed resolving dispute', e);
+    } finally {
+      setResolvingDisputeId(null);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          commissionPercentage: Number(settings.commissionPercentage),
+          maxUncollectedCash: Number(settings.maxUncollectedCash),
+          maxUncollectedAmount: Number(settings.maxUncollectedAmount),
+          maxNoShowAllowed: Number(settings.maxNoShowAllowed),
+        }),
+      });
+      if (res.ok) {
+        alert(language === 'ru' ? 'Настройки платформы успешно сохранены!' : 'Platforma sozlamalari muvaffaqiyatli saqlandi!');
+        await fetchAdminData();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Sozlamalarni saqlashda xatolik');
+      }
+    } catch (e) {
+      logger.error('Failed saving settings', e);
+    } finally {
+      setSavingSettings(false);
     }
   };
 
@@ -304,7 +378,29 @@ export default function AdminDashboardPage() {
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
-            <span>{language === 'ru' ? 'Тепловая карта (Махалли)' : 'Issiqlik xaritasi (Mahallalar)'}</span>
+            <span>{language === 'ru' ? 'Тепловая карта' : 'Issiqlik xaritasi'}</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('DISPUTES')}
+            className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === 'DISPUTES'
+                ? 'bg-amber-500 text-stone-950 font-black shadow-lg shadow-amber-500/20'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-emerald-950/30'
+            }`}
+          >
+            <Gavel className="w-3.5 h-3.5" />
+            <span>{language === 'ru' ? 'Споры' : 'Nizolar'} ({disputes.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('SETTINGS')}
+            className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === 'SETTINGS'
+                ? 'bg-emerald-500 text-stone-950 font-black shadow-lg shadow-emerald-500/20'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-emerald-950/30'
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5" />
+            <span>{language === 'ru' ? 'Настройки' : 'Sozlamalar'}</span>
           </button>
         </div>
 
@@ -473,6 +569,169 @@ export default function AdminDashboardPage() {
           </div>
 
           <AdminHeatmapMap />
+        </div>
+      )}
+
+      {/* Tab 4: Dispute Resolution */}
+      {activeTab === 'DISPUTES' && (
+        <div className="foodloop-card border border-emerald-950/40 bg-[#0E1811]/90 rounded-3xl overflow-hidden shadow-xl backdrop-blur-xl">
+          <div className="p-4 bg-[#0A120D]/60 border-b border-emerald-950/60 text-xs text-stone-400 font-semibold flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Gavel className="w-4 h-4 text-amber-400" />
+              <span>{language === 'ru' ? 'Разбор споров по заказам' : 'Buyurtmalar bo‘yicha nizolarni hal qilish'}</span>
+            </span>
+            <span className="text-amber-400 font-bold">{disputes.length} ta ochiq nizo</span>
+          </div>
+
+          <div className="divide-y divide-emerald-950/30 text-xs">
+            {disputes.length === 0 ? (
+              <div className="p-12 text-center text-xs text-stone-500">
+                {language === 'ru' ? 'Нет активных споров' : 'Aktiv nizoli buyurtmalar mavjud emas'}
+              </div>
+            ) : (
+              disputes.map((d) => (
+                <div key={d.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1.5 max-w-xl">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-black text-amber-400">#{d.orderNumber}</span>
+                      <span className="bg-amber-950/40 text-amber-300 border border-amber-500/30 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                        {d.paymentMethod}
+                      </span>
+                      <span className="text-stone-300 font-bold">{formatUZS(d.totalDiscounted)}</span>
+                    </div>
+                    <p className="text-stone-300">
+                      <strong>{language === 'ru' ? 'Причина спора:' : 'Nizo sababi:'}</strong> {d.disputeReason || 'Sabab ko‘rsatilmagan'}
+                    </p>
+                    <div className="text-[11px] text-stone-400">
+                      Mijoz: <span className="text-stone-200">{d.customer?.name} ({d.customer?.phone})</span> •
+                      Do‘kon: <span className="text-stone-200">{d.business?.businessName} ({d.business?.phone})</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      disabled={resolvingDisputeId === d.id}
+                      onClick={() => handleResolveDispute(d.id, 'REFUND_CUSTOMER')}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-bold text-xs transition-all disabled:opacity-50"
+                    >
+                      {resolvingDisputeId === d.id ? '...' : language === 'ru' ? 'Возврат клиенту' : 'Xaridorga qaytarish'}
+                    </button>
+                    <button
+                      disabled={resolvingDisputeId === d.id}
+                      onClick={() => handleResolveDispute(d.id, 'PAY_MERCHANT')}
+                      className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs transition-all disabled:opacity-50"
+                    >
+                      {resolvingDisputeId === d.id ? '...' : language === 'ru' ? 'Выплатить заведению' : 'Sotuvchiga to‘lash'}
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 5: Platform Settings & CASH Policy */}
+      {activeTab === 'SETTINGS' && (
+        <div className="foodloop-card border border-emerald-950/40 bg-[#0E1811]/90 rounded-3xl p-6 shadow-xl backdrop-blur-xl max-w-2xl space-y-6">
+          <div className="border-b border-emerald-950/60 pb-3 flex items-center gap-2">
+            <Sliders className="w-5 h-5 text-emerald-400" />
+            <div>
+              <h2 className="text-base font-black text-stone-100">
+                {language === 'ru' ? 'Настройки платформы и CASH-политики' : 'Platforma Sozlamalari va CASH Siyosati'}
+              </h2>
+              <p className="text-xs text-stone-500">
+                {language === 'ru' ? 'Управление комиссией сервиса и антифрод-лимитами на наличную оплату' : 'Xizmat komissiyasi va naqd pul to‘lovi bo‘yicha antifrod cheklovlar'}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
+            {/* Commission */}
+            <div className="space-y-1">
+              <label className="font-bold text-stone-300">
+                {language === 'ru' ? 'Комиссия платформы (%):' : 'Platforma komissiyasi (%):'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={50}
+                value={settings.commissionPercentage}
+                onChange={(e) => setSettings({ ...settings, commissionPercentage: Number(e.target.value) })}
+                className="w-full bg-[#0A120D] border border-emerald-950/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-stone-100"
+              />
+              <span className="text-[10px] text-stone-500">Standart qiymat: 15%</span>
+            </div>
+
+            {/* Max No-Show Allowed */}
+            <div className="space-y-1">
+              <label className="font-bold text-stone-300">
+                {language === 'ru' ? 'Порог неявок (No-Show) до блокировки CASH:' : 'Naqd pulni bloklash uchun no-show chegarasi:'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={settings.maxNoShowAllowed}
+                onChange={(e) => setSettings({ ...settings, maxNoShowAllowed: Number(e.target.value) })}
+                className="w-full bg-[#0A120D] border border-emerald-950/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-stone-100"
+              />
+              <span className="text-[10px] text-stone-500">
+                {language === 'ru' ? 'После превышения заказ доступен только онлайн (Click/Payme)' : 'Chegara oshgach faqat onlayn to‘lov (Click/Payme) ishlaydi (standart: 2)'}
+              </span>
+            </div>
+
+            {/* Max Active Uncollected Cash Orders */}
+            <div className="space-y-1">
+              <label className="font-bold text-stone-300">
+                {language === 'ru' ? 'Максимум активных неполученных заказов с CASH:' : 'Bir vaqtning o‘zida olinmagan faol naqd buyurtmalar soni:'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={settings.maxUncollectedCash}
+                onChange={(e) => setSettings({ ...settings, maxUncollectedCash: Number(e.target.value) })}
+                className="w-full bg-[#0A120D] border border-emerald-950/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-stone-100"
+              />
+              <span className="text-[10px] text-stone-500">Standart: 2 ta buyurtma</span>
+            </div>
+
+            {/* Max Cash Order Amount */}
+            <div className="space-y-1">
+              <label className="font-bold text-stone-300">
+                {language === 'ru' ? 'Максимальная сумма заказа для CASH (UZS):' : 'Naqd to‘lov uchun maksimal summa (so‘m):'}
+              </label>
+              <input
+                type="number"
+                step={10000}
+                min={10000}
+                max={1000000}
+                value={settings.maxUncollectedAmount}
+                onChange={(e) => setSettings({ ...settings, maxUncollectedAmount: Number(e.target.value) })}
+                className="w-full bg-[#0A120D] border border-emerald-950/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-stone-100"
+              />
+              <span className="text-[10px] text-stone-500">Standart: 150 000 so‘m</span>
+            </div>
+
+            {/* Launch Zones */}
+            <div className="p-3 rounded-2xl bg-black/40 border border-emerald-950/50 space-y-1">
+              <span className="font-bold text-emerald-400">Pilot Zonasi: Andijon Viloyati (Faol)</span>
+              <p className="text-[11px] text-stone-400">
+                Boshqa hududlardagi korxonalar ro‘yxatdan o‘tishi avtomatik tarzda taqiqlanadi (PostGIS tekshiruvi orqali).
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="btn-neon text-xs font-black px-6 py-2.5 rounded-xl shadow-lg disabled:opacity-50"
+            >
+              {savingSettings
+                ? language === 'ru' ? 'Сохранение...' : 'Saqlanmoqda...'
+                : language === 'ru' ? 'Сохранить настройки' : 'Sozlamalarni saqlash'}
+            </button>
+          </form>
         </div>
       )}
     </div>

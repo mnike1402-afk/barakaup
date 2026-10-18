@@ -12,6 +12,9 @@ import {
   Sparkles,
   ChevronRight,
   Store,
+  Scale,
+  DollarSign,
+  Leaf,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -46,16 +49,30 @@ export default function OrdersPage() {
   const { t, language } = useLanguage();
 
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [impact, setImpact] = useState<{
+    completedOrdersCount: number;
+    totalMealsRescued: number;
+    totalRescuedKg: number;
+    totalSavedUZS: number;
+    co2SavedKg: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'active' | 'completed'>('active');
 
   useEffect(() => {
-    async function loadOrders() {
+    async function loadData() {
       try {
-        const res = await fetch('/api/orders');
-        if (res.ok) {
-          const data = await res.json();
+        const [ordersRes, impactRes] = await Promise.all([
+          fetch('/api/orders'),
+          fetch('/api/customer/impact'),
+        ]);
+        if (ordersRes.ok) {
+          const data = await ordersRes.json();
           setOrders(data.orders || []);
+        }
+        if (impactRes.ok) {
+          const impactData = await impactRes.json();
+          setImpact(impactData.impact);
         }
       } catch {
         // ignore
@@ -64,7 +81,7 @@ export default function OrdersPage() {
       }
     }
     if (user) {
-      loadOrders();
+      loadData();
     } else {
       setLoading(false);
     }
@@ -118,6 +135,64 @@ export default function OrdersPage() {
         <p className="text-xs text-stone-600 mt-1">
           {t.ordersSubtitle}
         </p>
+      </div>
+
+      {/* Customer Personal Impact Banner */}
+      <div className="rounded-3xl bg-[#1E3A2F] border border-[#2A4E40] p-5 sm:p-6 text-white shadow-md space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-white/10">
+          <div className="flex items-center gap-2">
+            <span className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-300">
+              <Sparkles className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-black uppercase tracking-wider text-emerald-300">
+              {language === 'ru' ? 'Ваш личный экологический и финансовый вклад' : 'Sizning Shaxsiy Ekologik va Moliyaviy Hisangiz'}
+            </span>
+          </div>
+          <span className="text-[11px] text-stone-300 font-medium">
+            {impact?.completedOrdersCount || 0} {language === 'ru' ? 'заказов получено' : 'buyurtma topshirilgan'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white/10 rounded-2xl p-3.5 space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-bold">
+              <Scale className="w-3.5 h-3.5" />
+              <span>{language === 'ru' ? 'Спасённая еда' : 'Qutqarilgan taom'}</span>
+            </div>
+            <div className="text-xl font-black text-white">
+              {impact?.totalRescuedKg || 0} kg
+            </div>
+            <div className="text-[10px] text-stone-300">
+              {impact?.totalMealsRescued || 0} {language === 'ru' ? 'порций спасено' : 'ta porsiya'}
+            </div>
+          </div>
+
+          <div className="bg-white/10 rounded-2xl p-3.5 space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] text-amber-300 font-bold">
+              <DollarSign className="w-3.5 h-3.5" />
+              <span>{language === 'ru' ? 'Сэкономлено' : 'Tejalgan mablag‘'}</span>
+            </div>
+            <div className="text-xl font-black text-amber-300">
+              {formatUZS(impact?.totalSavedUZS || 0)}
+            </div>
+            <div className="text-[10px] text-stone-300">
+              {language === 'ru' ? 'выгода 30-50%' : '30-50% chegirma hisobiga'}
+            </div>
+          </div>
+
+          <div className="bg-white/10 rounded-2xl p-3.5 space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-bold">
+              <Leaf className="w-3.5 h-3.5" />
+              <span>{language === 'ru' ? 'Предотвращено CO₂' : 'Oldi olingan CO₂'}</span>
+            </div>
+            <div className="text-xl font-black text-emerald-300">
+              {impact?.co2SavedKg || 0} kg
+            </div>
+            <div className="text-[10px] text-stone-300">
+              {language === 'ru' ? 'меньше парниковых газов' : 'ekologik toza iste’mol'}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Tabs */}

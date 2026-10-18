@@ -130,15 +130,27 @@ export async function cancelOrderAndRestoreStock(
       status = 'CANCELLED',
       "cancelledAt" = CURRENT_TIMESTAMP,
       "cancellationReason" = ${cancellationReason},
+      "refundStatus" = CASE WHEN "paymentStatus" = 'PAID' OR status = 'PAID' THEN 'COMPLETED' ELSE "refundStatus" END,
+      "refundAmount" = CASE WHEN "paymentStatus" = 'PAID' OR status = 'PAID' THEN "totalDiscounted" ELSE "refundAmount" END,
+      "refundedAt" = CASE WHEN "paymentStatus" = 'PAID' OR status = 'PAID' THEN CURRENT_TIMESTAMP ELSE "refundedAt" END,
       "updatedAt" = CURRENT_TIMESTAMP
-    WHERE id = ${orderId} AND status IN ('PENDING', 'CONFIRMED')
+    WHERE id = ${orderId} AND status IN ('CREATED', 'PAID', 'CONFIRMED', 'PENDING')
     RETURNING id;
   `;
 
   if (!updatedOrders || updatedOrders.length !== 1) {
     throw new Error(
-      `Cannot cancel order ${orderId}: current status is '${order.status}' (must be PENDING or CONFIRMED)`
+      `Cannot cancel order ${orderId}: current status is '${order.status}' (must be CREATED, PAID, CONFIRMED, or PENDING)`
     );
+  }
+
+  // Update payment transaction record to REFUNDED if was paid
+  if (order.paymentStatus === 'PAID' || order.status === 'PAID') {
+    await tx.$executeRaw`
+      UPDATE "PaymentTransaction"
+      SET status = 'REFUNDED', "updatedAt" = CURRENT_TIMESTAMP
+      WHERE "orderId" = ${orderId};
+    `;
   }
 
   // Atomically restore quantity for each item

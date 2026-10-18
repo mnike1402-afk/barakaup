@@ -6,10 +6,10 @@ export async function GET() {
   try {
     const { businessId } = await requireSellerWithProfile();
 
-    const [orders, listings, business] = await Promise.all([
+    const [orders, listings, business, reviews] = await Promise.all([
       prisma.order.findMany({
         where: { businessId },
-        include: { orderItems: true },
+        include: { orderItems: { include: { listing: true } } },
       }),
       prisma.listing.findMany({
         where: { businessId },
@@ -17,26 +17,32 @@ export async function GET() {
       prisma.businessProfile.findUnique({
         where: { id: businessId },
       }),
+      prisma.review.findMany({
+        where: { businessId },
+        select: { rating: true },
+      }),
     ]);
 
-    // Calculate revenue from collected and confirmed orders
+    // Calculate revenue from collected and completed orders
     let totalRevenue = 0;
     let mealsRescued = 0;
+    let rescuedGrams = 0;
     let pendingCount = 0;
     let readyCount = 0;
     let collectedCount = 0;
     let cancelledCount = 0;
 
     for (const order of orders) {
-      if (order.status === 'COLLECTED' || order.status === 'CONFIRMED' || order.status === 'READY_FOR_PICKUP') {
+      if (order.status === 'COLLECTED' || order.status === 'COMPLETED' || order.status === 'CONFIRMED' || order.status === 'READY_FOR_PICKUP' || order.status === 'PAID') {
         totalRevenue += order.totalDiscounted;
       }
-      if (order.status === 'COLLECTED') {
+      if (order.status === 'COLLECTED' || order.status === 'COMPLETED') {
         collectedCount++;
         for (const item of order.orderItems) {
           mealsRescued += item.quantity;
+          rescuedGrams += item.quantity * (item.listing?.weightGrams || 500);
         }
-      } else if (order.status === 'PENDING') {
+      } else if (order.status === 'PENDING' || order.status === 'CREATED') {
         pendingCount++;
       } else if (order.status === 'READY_FOR_PICKUP') {
         readyCount++;
@@ -44,6 +50,11 @@ export async function GET() {
         cancelledCount++;
       }
     }
+
+    const avgRating =
+      reviews.length > 0
+        ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) * 10) / 10
+        : 5.0;
 
     const activeListingsCount = listings.filter((l) => l.status === 'ACTIVE').length;
     const totalRemainingStock = listings
@@ -54,6 +65,9 @@ export async function GET() {
       businessName: business?.businessName,
       totalRevenue,
       mealsRescued,
+      rescuedKg: Math.round((rescuedGrams / 1000) * 10) / 10,
+      rating: avgRating,
+      reviewsCount: reviews.length,
       ordersSummary: {
         total: orders.length,
         collected: collectedCount,

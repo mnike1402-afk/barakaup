@@ -131,7 +131,7 @@ export default function StoreMap() {
       style: MAP_STYLE,
       center: ANDIJAN_CENTER,
       zoom: 12.5,
-      attributionControl: true,
+      attributionControl: { compact: true },
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');

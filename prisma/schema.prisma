@@ -113,6 +113,14 @@ model Order {
   paymentMethod      String          @default("MOCK") // "MOCK" | "CLICK" | "PAYME" | "UZUM" | "CASH"
   paymentStatus      String          @default("PAID") // "PENDING" | "PAID" | "REFUNDED" | "FAILED"
   
+  // 10-minute checkout reservation hold
+  heldUntil          DateTime?
+
+  // Refunds
+  refundStatus       String?         // "PENDING" | "COMPLETED" | "FAILED"
+  refundAmount       Int?            // in UZS
+  refundedAt         DateTime?
+  
   collectedAt        DateTime?
   cancelledAt        DateTime?
   cancellationReason String?

@@ -50,10 +50,10 @@ export async function POST(request: Request) {
     const passwordHash = await hashPassword(data.password);
 
     // Validate seller launch zone via PostGIS if coordinates supplied
-    let resolvedDistrictCode = data.districtCode;
-    let resolvedMahallaId = data.mahallaId;
-    let resolvedMahallaName = data.mahallaName;
-    let resolvedDistrict = data.district;
+    let resolvedDistrictCode: number | null | undefined = data.districtCode;
+    let resolvedMahallaId: string | null | undefined = data.mahallaId;
+    let resolvedMahallaName: string | null | undefined = data.mahallaName;
+    let resolvedDistrict: string | null | undefined = data.district;
 
     if (data.role === 'SELLER' && data.latitude && data.longitude) {
       try {

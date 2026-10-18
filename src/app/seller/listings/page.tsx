@@ -17,6 +17,7 @@ import {
   UploadCloud,
   ArrowLeft,
   Store,
+  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -85,6 +86,35 @@ export default function SellerListingsPage() {
       // ignore
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [repeating, setRepeating] = useState(false);
+
+  const handleRepeatYesterday = async () => {
+    setRepeating(true);
+    try {
+      const res = await fetch('/api/seller/listings/repeat-yesterday', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (res.ok) {
+        sound.playSuccess();
+        toast.success(
+          language === 'ru'
+            ? `Предложение «${data.listing.title}» продублировано на сегодня!`
+            : `«${data.listing.title}» taklifi bugun uchun qayta joylandi!`
+        );
+        fetchListings();
+      } else {
+        sound.playPop();
+        toast.error(data.error || 'Qayta joylashda xatolik');
+      }
+    } catch (err: any) {
+      sound.playPop();
+      toast.error(err.message || 'Server xatosi');
+    } finally {
+      setRepeating(false);
     }
   };
 
@@ -228,13 +258,28 @@ export default function SellerListingsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="btn-accent text-xs font-black px-4 py-2.5 rounded-2xl shadow-md flex items-center gap-1.5 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t.sellerAddSurpriseDrop}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleRepeatYesterday}
+            disabled={repeating}
+            className="inline-flex items-center gap-1.5 bg-[#E8F0EB] hover:bg-[#d5e5db] text-[#1E3A2F] border border-[#1E3A2F]/20 text-xs font-black px-4 py-2.5 rounded-2xl transition-all shadow-xs disabled:opacity-50"
+            title="Kechagi faol taklifni bugun uchun nusxalash"
+          >
+            <RefreshCw className={`w-4 h-4 ${repeating ? 'animate-spin' : ''}`} />
+            <span>
+              {repeating
+                ? language === 'ru' ? 'Копирование...' : 'Joylanmoqda...'
+                : language === 'ru' ? 'Повторить вчерашнее (1 тап)' : 'Kechagini takrorlash (1-tap)'}
+            </span>
+          </button>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="btn-accent text-xs font-black px-4 py-2.5 rounded-2xl shadow-md flex items-center gap-1.5 w-fit"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.sellerAddSurpriseDrop}</span>
+          </button>
+        </div>
       </div>
 
       {/* Listings Table / Cards */}

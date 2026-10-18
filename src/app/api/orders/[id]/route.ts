@@ -26,6 +26,7 @@ export async function GET(
           },
         },
         paymentTransaction: true,
+        review: true,
       },
     });
 

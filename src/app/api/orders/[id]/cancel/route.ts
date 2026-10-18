@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { assertValidTransition, canCustomerCancelOrder } from '@/lib/order-state';
 import { cancelOrderAndRestoreStock } from '@/lib/inventory';
+import { getPaymentProvider } from '@/lib/payments';
+import { logger } from '@/lib/logger';
 
 export async function POST(
   request: Request,
@@ -55,6 +57,36 @@ export async function POST(
 
       // 2. Atomic conditional cancellation and stock restoration in one step
       await cancelOrderAndRestoreStock(tx, order.id, reason);
+
+      // 3. Process refund through payment adapter if order was paid
+      if (order.paymentStatus === 'PAID' || order.status === 'PAID') {
+        try {
+          const provider = getPaymentProvider(order.paymentMethod);
+          const paymentTx = await tx.paymentTransaction.findUnique({
+            where: { orderId: order.id },
+          });
+          if (paymentTx) {
+            await provider.refundPayment(paymentTx.providerTxId, order.totalDiscounted);
+          }
+          await tx.order.update({
+            where: { id: order.id },
+            data: {
+              refundStatus: 'COMPLETED',
+              refundAmount: order.totalDiscounted,
+              refundedAt: new Date(),
+              paymentStatus: 'REFUNDED',
+            },
+          });
+        } catch (refundErr) {
+          logger.error('Failed to execute payment adapter refund', { refundErr, orderId: order.id });
+          await tx.order.update({
+            where: { id: order.id },
+            data: {
+              refundStatus: 'FAILED',
+            },
+          });
+        }
+      }
 
       const updated = await tx.order.findUniqueOrThrow({
         where: { id: order.id },

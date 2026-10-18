@@ -8,7 +8,7 @@ export async function POST(request: Request) {
 
     const result = await handlePaymeJsonRpc(authHeader, body);
     return NextResponse.json(result.response, { status: result.status });
-  } catch (err: unknown) {
+  } catch {
     return NextResponse.json(
       {
         error: {

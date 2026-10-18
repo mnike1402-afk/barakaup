@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Store, User, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
+import { Store, User, ArrowRight, MapPin } from 'lucide-react';
 import { CITIES_AND_DISTRICTS, ANDIJAN_REGION_NAME } from '@/lib/geo';
 
 const LocationPickerMap = dynamic(() => import('@/components/LocationPickerMap'), {

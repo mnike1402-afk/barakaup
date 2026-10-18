@@ -16,7 +16,7 @@ const STORAGE_KEY = 'barakaup_favorite_ids';
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const [_hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {

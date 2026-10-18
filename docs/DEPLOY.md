@@ -8,7 +8,7 @@ This document provides a complete, step-by-step operational manual for provision
 
 > [!IMPORTANT]
 > **Uzbekistan Personal Data Residency Mandate:**
-> According to **Law of the Republic of Uzbekistan No. ZRU-547 "On Personal Data" (Article 27-1)**, the collection, systematization, storage, and processing of personal data belonging to citizens of the Republic of Uzbekistan must be conducted on **physical database servers located within the territory of Uzbekistan**, registered in the State Register of Personal Data Databases.
+> According to **Uzbekistan Personal Data Protection Regulations [ПРОВЕРИТЬ ЮРИСТОМ: Закон РУз «О персональных данных», требование о локализации баз данных]**, the collection, systematization, storage, and processing of personal data belonging to citizens of the Republic of Uzbekistan must be conducted on **physical database servers located within the territory of Uzbekistan**, registered in the State Register of Personal Data Databases.
 >
 > **Recommended Actions for Production Launch:**
 > 1. Provision production infrastructure from accredited local cloud/data center providers operating inside Uzbekistan:
@@ -276,7 +276,7 @@ docker compose -f docker-compose.prod.yml exec -T web node scripts/restore-db.cj
 Before launching publicly to customers in Andijan, complete this checklist:
 
 1. [ ] **Hosting:** VPS hosted inside Uzbekistan (Cloud.uz / TPS / Uztelecom) with minimum 4 vCPU / 8 GB RAM.
-2. [ ] **Legal:** Consult counsel regarding Law No. ZRU-547 data residency compliance and consumer terms (*«Уточнить у юриста»*).
+2. [ ] **Legal:** Consult counsel regarding data residency compliance and consumer terms (*«Уточнить у юриста»* [ПРОВЕРИТЬ ЮРИСТОМ]).
 3. [ ] **DNS:** A records pointing domain `foodgo.uz` to the VPS IP.
 4. [ ] **Payment Contracts:**
    - [ ] Sign merchant agreement with Payme (obtain `PAYME_MERCHANT_ID` and `PAYME_KEY`).

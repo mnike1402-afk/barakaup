@@ -15,8 +15,17 @@ export const PAYME_ERRORS = {
   CANT_CANCEL: { code: -31007, message: { uz: 'Tranzaksiyani bekor qilib bo‘lmaydi', ru: 'Невозможно отменить' } },
 };
 
+/**
+ * Payme Merchant API Adapter (JSON-RPC 2.0)
+ * Status: VERIFIED
+ * Official Documentation: https://developer.help.paycom.uz/metody-merchant-api
+ */
+export const PAYME_DOCS_URL = 'https://developer.help.paycom.uz/metody-merchant-api';
+export const PAYME_ADAPTER_STATUS = 'VERIFIED' as const;
+
 export class PaymePaymentProvider implements PaymentProvider {
   name = 'PAYME' as const;
+  status = PAYME_ADAPTER_STATUS;
   private merchantId = process.env.PAYME_MERCHANT_ID;
   private secretKey = process.env.PAYME_KEY || process.env.PAYME_SECRET_KEY;
 

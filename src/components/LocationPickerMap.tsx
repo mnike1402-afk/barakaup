@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { MapPin, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface LocationPickerProps {
@@ -20,7 +20,6 @@ interface LocationPickerProps {
   }) => void;
 }
 
-const ANDIJAN_CENTER: [number, number] = [72.3442, 40.7825];
 const MAP_STYLE =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/bright';
 
@@ -50,7 +49,7 @@ export default function LocationPickerMap({
   } | null>(null);
 
   // Reverse geocode point with PostGIS Point-in-polygon
-  const lookupLocation = async (lat: number, lng: number) => {
+  const lookupLocation = useCallback(async (lat: number, lng: number) => {
     setChecking(true);
     try {
       const res = await fetch(`/api/geo/lookup?lat=${lat}&lng=${lng}`);
@@ -86,7 +85,12 @@ export default function LocationPickerMap({
     } finally {
       setChecking(false);
     }
-  };
+  }, [onLocationChange]);
+
+  const lookupRef = useRef(lookupLocation);
+  useEffect(() => {
+    lookupRef.current = lookupLocation;
+  }, [lookupLocation]);
 
   useEffect(() => {
     if (!mapContainer.current || mapRef.current) return;
@@ -94,16 +98,25 @@ export default function LocationPickerMap({
     const map = new maplibregl.Map({
       container: mapContainer.current,
       style: MAP_STYLE,
-      center: [coords.lng, coords.lat],
-      zoom: 14,
+      center: [initialLng, initialLat],
+      attributionControl: false,
     });
+
+    map.addControl(
+      new maplibregl.AttributionControl({
+        compact: false,
+        customAttribution:
+          '© <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> | © <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+      }),
+      'bottom-right'
+    );
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     mapRef.current = map;
 
     // Draggable Pin
     const marker = new maplibregl.Marker({ draggable: true, color: '#C9452A' })
-      .setLngLat([coords.lng, coords.lat])
+      .setLngLat([initialLng, initialLat])
       .addTo(map);
 
     markerRef.current = marker;
@@ -111,23 +124,23 @@ export default function LocationPickerMap({
     marker.on('dragend', () => {
       const lngLat = marker.getLngLat();
       setCoords({ lat: lngLat.lat, lng: lngLat.lng });
-      lookupLocation(lngLat.lat, lngLat.lng);
+      lookupRef.current(lngLat.lat, lngLat.lng);
     });
 
     map.on('click', (e) => {
       marker.setLngLat(e.lngLat);
       setCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-      lookupLocation(e.lngLat.lat, e.lngLat.lng);
+      lookupRef.current(e.lngLat.lat, e.lngLat.lng);
     });
 
     // Initial lookup
-    lookupLocation(coords.lat, coords.lng);
+    lookupRef.current(initialLat, initialLng);
 
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [initialLat, initialLng]);
 
   return (
     <div className="space-y-3">
@@ -169,6 +182,12 @@ export default function LocationPickerMap({
       {/* Map Viewport for Location Picking */}
       <div className="relative h-[320px] rounded-2xl overflow-hidden border border-stone-200 shadow-inner bg-stone-100">
         <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
+        <div
+          data-testid="map-attribution"
+          className="absolute bottom-1 right-1 z-10 bg-white/90 backdrop-blur-xs text-[10px] text-stone-600 px-2 py-0.5 rounded shadow-xs pointer-events-auto"
+        >
+          © <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenFreeMap</a> | © <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenStreetMap</a>
+        </div>
       </div>
 
       <div className="text-[11px] text-stone-500 flex items-center justify-between px-1">

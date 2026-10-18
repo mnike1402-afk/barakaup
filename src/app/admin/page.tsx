@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -12,10 +12,7 @@ import {
   ShoppingBag,
   Store,
   Users,
-  AlertTriangle,
-  CheckCircle2,
   Lock,
-  ArrowUpRight,
   RefreshCw,
   Search,
   Flame,
@@ -53,7 +50,7 @@ export default function AdminDashboardPage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [resolvingDisputeId, setResolvingDisputeId] = useState<string | null>(null);
 
-  const fetchAdminData = async () => {
+  const fetchAdminData = useCallback(async () => {
     try {
       if (user?.role === 'ADMIN') {
         const [statsRes, listingsRes, usersRes, disputesRes, settingsRes] = await Promise.all([
@@ -90,7 +87,7 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -111,7 +108,7 @@ export default function AdminDashboardPage() {
     } else if (!authLoading && user?.role !== 'ADMIN') {
       setLoading(false);
     }
-  }, [authLoading, user]);
+  }, [authLoading, user, fetchAdminData]);
 
   const toggleModeration = async (id: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
@@ -719,6 +716,36 @@ export default function AdminDashboardPage() {
               <span className="font-bold text-emerald-400">Pilot Zonasi: Andijon Viloyati (Faol)</span>
               <p className="text-[11px] text-stone-400">
                 Boshqa hududlardagi korxonalar ro‘yxatdan o‘tishi avtomatik tarzda taqiqlanadi (PostGIS tekshiruvi orqali).
+              </p>
+            </div>
+
+            {/* Payment Adapters & Gateway Verification Status */}
+            <div className="p-4 rounded-2xl bg-black/40 border border-emerald-950/50 space-y-3">
+              <span className="font-bold text-stone-200">
+                {language === 'ru' ? 'Статус платежных шлюзов' : 'To‘lov shlyuzlari holati'}
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-900/40 flex items-center justify-between">
+                  <span className="font-bold text-stone-300">Payme (JSON-RPC)</span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">VERIFIED</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-900/40 flex items-center justify-between">
+                  <span className="font-bold text-stone-300">Click Evolution</span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">VERIFIED</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-amber-950/20 border border-amber-900/40 flex items-center justify-between">
+                  <span className="font-bold text-stone-300">Uzum Pay</span>
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 font-bold text-[10px]">UNVERIFIED (Sandbox)</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-900/40 flex items-center justify-between">
+                  <span className="font-bold text-stone-300">CASH (Anti-fraud)</span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">ACTIVE</span>
+                </div>
+              </div>
+              <p className="text-[10px] text-stone-400">
+                {language === 'ru'
+                  ? 'Uzum Pay требует верификации в sandbox после подписания партнерского договора (см. docs/PAYMENTS-CHECKLIST.md).'
+                  : 'Uzum Pay hamkorlik shartnomasidan so‘ng sandboxda tekshirilishi shart (qarang: docs/PAYMENTS-CHECKLIST.md).'}
               </p>
             </div>
 

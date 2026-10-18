@@ -1,6 +1,3 @@
-import fs from 'fs';
-import path from 'path';
-
 // Cyrillic to Uzbek Latin character transliteration map
 const CYRILLIC_TO_LATIN_MAP: Record<string, string> = {
   'А': 'A', 'а': 'a',

@@ -5,18 +5,13 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   MapPin,
-  Navigation,
   Search,
-  Filter,
   Store,
   Phone,
-  Clock,
   ChevronRight,
-  TrendingDown,
   Compass,
   AlertCircle,
   RefreshCw,
-  Layers,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -47,7 +42,7 @@ export default function StoreMap() {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
 
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
 
   const [venues, setVenues] = useState<VenueItem[]>([]);
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
@@ -131,8 +126,17 @@ export default function StoreMap() {
       style: MAP_STYLE,
       center: ANDIJAN_CENTER,
       zoom: 12.5,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
+
+    map.addControl(
+      new maplibregl.AttributionControl({
+        compact: false,
+        customAttribution:
+          '© <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> | © <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+      }),
+      'bottom-right'
+    );
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     mapRef.current = map;
@@ -604,6 +608,12 @@ export default function StoreMap() {
         {/* MapLibre WebGL Viewport */}
         <div className="order-1 lg:order-2 lg:col-span-2 relative min-h-[420px] lg:min-h-[560px] rounded-3xl overflow-hidden border border-[#E8E3D9] shadow-sm bg-stone-100">
           <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
+          <div
+            data-testid="map-attribution"
+            className="absolute bottom-1 right-1 z-10 bg-white/90 backdrop-blur-xs text-[10px] text-stone-600 px-2 py-0.5 rounded shadow-xs pointer-events-auto"
+          >
+            © <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenFreeMap</a> | © <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenStreetMap</a>
+          </div>
         </div>
       </div>
     </div>

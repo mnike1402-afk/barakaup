@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Clock, AlertTriangle, Sparkles } from 'lucide-react';
+import { Clock, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface PickupCountdownProps {

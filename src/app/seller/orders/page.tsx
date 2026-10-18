@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
-  Clock,
   User,
   Phone,
   AlertCircle,
@@ -50,7 +49,7 @@ export default function SellerOrdersPage() {
   const [verifying, setVerifying] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
       const url = filter === 'ALL' ? '/api/seller/orders' : `/api/seller/orders?status=${filter}`;
       const res = await fetch(url);
@@ -63,13 +62,13 @@ export default function SellerOrdersPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter]);
 
   useEffect(() => {
     if (user?.role === 'SELLER') {
       fetchOrders();
     }
-  }, [user, filter]);
+  }, [user, fetchOrders]);
 
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -134,7 +134,7 @@ One-tap republication of previous day's items.
 ### `POST /api/seller/verify-code`
 Scan QR code token or enter 4-digit PIN to verify pickup and complete order.
 - **Body:** `{ "code": "..." }` or `{ "pinCode": "1234", "orderId": "..." }`
-- **Security:** 3 failed PIN attempts triggers atomic lockout.
+- **Security:** 5 failed PIN attempts triggers atomic lockout (MAX_PIN_ATTEMPTS = 5).
 
 ### `GET /api/seller/analytics`
 Seller revenue, units saved, kg food rescued, and average rating.
@@ -144,16 +144,22 @@ Seller revenue, units saved, kg food rescued, and average rating.
 ## 6. Payment Webhooks
 
 ### `POST /api/payments/webhook/payme`
-Payme JSON-RPC 2.0 endpoint.
+Payme JSON-RPC 2.0 endpoint (**Status: VERIFIED**).
+- **Official Documentation:** https://developer.help.paycom.uz/metody-merchant-api
 - **Header:** `Authorization: Basic base64("Paycom:" + KEY)`
 - **Methods:** `CheckPerformTransaction`, `CreateTransaction`, `PerformTransaction`, `CancelTransaction`, `CheckTransaction`.
+- **Currency Unit:** Tiyin (1 UZS = 100 tiyin).
 
 ### `POST /api/payments/webhook/click`
-Click Prepare and Complete endpoint.
+Click Prepare and Complete endpoint (**Status: VERIFIED**).
+- **Official Documentation:** https://docs.click.uz/click-api/
 - **Form / JSON Params:** `click_trans_id`, `service_id`, `merchant_trans_id`, `amount`, `action`, `sign_time`, `sign_string`.
+- **Signature Algorithm:** `MD5(click_trans_id + service_id + SECRET_KEY + merchant_trans_id + amount + action + sign_time)`
 
 ### `POST /api/payments/webhook/uzum`
-Uzum Pay endpoint with `X-Signature` HMAC-SHA256 header.
+Uzum Pay endpoint (**Status: UNVERIFIED** — sandbox verification required; see [docs/PAYMENTS-CHECKLIST.md](file:///c:/Users/Kiot/Documents/barakaUP/docs/PAYMENTS-CHECKLIST.md)).
+- **Partner Portal:** https://business.uzum.uz
+- **Header:** `X-Signature` HMAC-SHA256 signature verification.
 
 ---
 

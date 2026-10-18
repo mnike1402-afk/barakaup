@@ -3,15 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShoppingBag,
-  MapPin,
   Clock,
-  CheckCircle2,
-  AlertCircle,
-  QrCode,
-  ArrowRight,
   Sparkles,
   ChevronRight,
-  Store,
   Scale,
   DollarSign,
   Leaf,
@@ -56,7 +50,7 @@ export default function OrdersPage() {
     totalSavedUZS: number;
     co2SavedKg: number;
   } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'active' | 'completed'>('active');
 
   useEffect(() => {

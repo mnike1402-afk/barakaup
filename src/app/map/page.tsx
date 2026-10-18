@@ -3,7 +3,7 @@
 import React from 'react';
 import StoreMap from '@/components/StoreMap';
 import { useLanguage } from '@/context/LanguageContext';
-import { MapPin, Navigation, Sparkles, Store, ArrowLeft } from 'lucide-react';
+import { Navigation, Sparkles, ArrowLeft } from 'lucide-react';
 
 export default function MapPage() {
   const { t } = useLanguage();

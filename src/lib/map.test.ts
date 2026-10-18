@@ -47,4 +47,27 @@ describe('Epic 2: Map and Geolocation System', () => {
 
     expect(outsideResult.length).toBe(0);
   });
+
+  it('enforces visible attribution for OpenFreeMap, OpenMapTiles, and OpenStreetMap across all map components', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    const mapFiles = [
+      'src/components/StoreMap.tsx',
+      'src/components/LocationPickerMap.tsx',
+      'src/components/AdminHeatmapMap.tsx',
+    ];
+
+    for (const relPath of mapFiles) {
+      const fullPath = path.resolve(process.cwd(), relPath);
+      expect(fs.existsSync(fullPath)).toBe(true);
+      const content = fs.readFileSync(fullPath, 'utf8');
+
+      // Must reference OpenFreeMap, OpenMapTiles, and OpenStreetMap
+      expect(content).toContain('openfreemap.org');
+      expect(content).toContain('openmaptiles.org');
+      expect(content).toContain('openstreetmap.org');
+      expect(content).toContain('data-testid="map-attribution"');
+    }
+  });
 });

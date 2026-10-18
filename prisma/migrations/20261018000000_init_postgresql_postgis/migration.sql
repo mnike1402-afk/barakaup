@@ -1,8 +1,18 @@
--- Enable PostGIS extensions
+-- Enable PostGIS, btree_gist, and pg_trgm extensions
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- CreateTable User
+-- CreateExtension
+CREATE EXTENSION IF NOT EXISTS "btree_gist";
+
+-- CreateExtension
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
+-- CreateExtension
+CREATE EXTENSION IF NOT EXISTS "postgis";
+
+-- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
@@ -17,7 +27,7 @@ CREATE TABLE "User" (
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable BusinessProfile
+-- CreateTable
 CREATE TABLE "BusinessProfile" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -43,7 +53,7 @@ CREATE TABLE "BusinessProfile" (
     CONSTRAINT "BusinessProfile_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable Listing
+-- CreateTable
 CREATE TABLE "Listing" (
     "id" TEXT NOT NULL,
     "businessId" TEXT NOT NULL,
@@ -69,7 +79,7 @@ CREATE TABLE "Listing" (
     CONSTRAINT "Listing_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable Order
+-- CreateTable
 CREATE TABLE "Order" (
     "id" TEXT NOT NULL,
     "orderNumber" TEXT NOT NULL,
@@ -88,6 +98,10 @@ CREATE TABLE "Order" (
     "pickupEnd" TIMESTAMP(3) NOT NULL,
     "paymentMethod" TEXT NOT NULL DEFAULT 'MOCK',
     "paymentStatus" TEXT NOT NULL DEFAULT 'PAID',
+    "heldUntil" TIMESTAMP(3),
+    "refundStatus" TEXT,
+    "refundAmount" INTEGER,
+    "refundedAt" TIMESTAMP(3),
     "collectedAt" TIMESTAMP(3),
     "cancelledAt" TIMESTAMP(3),
     "cancellationReason" TEXT,
@@ -98,7 +112,7 @@ CREATE TABLE "Order" (
     CONSTRAINT "Order_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable OrderItem
+-- CreateTable
 CREATE TABLE "OrderItem" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
@@ -111,7 +125,7 @@ CREATE TABLE "OrderItem" (
     CONSTRAINT "OrderItem_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable Review
+-- CreateTable
 CREATE TABLE "Review" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
@@ -124,7 +138,7 @@ CREATE TABLE "Review" (
     CONSTRAINT "Review_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable PaymentTransaction
+-- CreateTable
 CREATE TABLE "PaymentTransaction" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
@@ -138,7 +152,7 @@ CREATE TABLE "PaymentTransaction" (
     CONSTRAINT "PaymentTransaction_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable AuditLog
+-- CreateTable
 CREATE TABLE "AuditLog" (
     "id" TEXT NOT NULL,
     "userId" TEXT,
@@ -151,10 +165,11 @@ CREATE TABLE "AuditLog" (
     CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable District
+-- CreateTable
 CREATE TABLE "District" (
     "code" INTEGER NOT NULL,
     "name" TEXT NOT NULL,
+    "nameRu" TEXT,
     "regionName" TEXT NOT NULL DEFAULT 'Andijon viloyati',
     "geom" geometry(MultiPolygon, 4326),
     "isLaunchZone" BOOLEAN NOT NULL DEFAULT true,
@@ -163,11 +178,12 @@ CREATE TABLE "District" (
     CONSTRAINT "District_pkey" PRIMARY KEY ("code")
 );
 
--- CreateTable Mahalla
+-- CreateTable
 CREATE TABLE "Mahalla" (
     "id" TEXT NOT NULL,
     "soatoCode" TEXT NOT NULL,
     "name" TEXT NOT NULL,
+    "nameRu" TEXT,
     "districtName" TEXT NOT NULL,
     "districtCode" INTEGER NOT NULL,
     "version" TEXT NOT NULL,
@@ -180,11 +196,12 @@ CREATE TABLE "Mahalla" (
     CONSTRAINT "Mahalla_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable Street
+-- CreateTable
 CREATE TABLE "Street" (
     "id" TEXT NOT NULL,
     "kochaId" INTEGER,
     "name" TEXT NOT NULL,
+    "nameRu" TEXT,
     "type" TEXT NOT NULL,
     "mahallaSoato" TEXT NOT NULL,
     "districtName" TEXT NOT NULL,
@@ -194,7 +211,7 @@ CREATE TABLE "Street" (
     CONSTRAINT "Street_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable PlatformSettings
+-- CreateTable
 CREATE TABLE "PlatformSettings" (
     "id" TEXT NOT NULL DEFAULT 'global',
     "commissionPercentage" INTEGER NOT NULL DEFAULT 15,
@@ -206,44 +223,116 @@ CREATE TABLE "PlatformSettings" (
     CONSTRAINT "PlatformSettings_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndexes
+-- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "BusinessProfile_userId_key" ON "BusinessProfile"("userId");
+
+-- CreateIndex
+CREATE INDEX "BusinessProfile_location_idx" ON "BusinessProfile" USING GIST ("location");
+
+-- CreateIndex
 CREATE INDEX "Listing_businessId_idx" ON "Listing"("businessId");
+
+-- CreateIndex
 CREATE INDEX "Listing_status_idx" ON "Listing"("status");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Order_orderNumber_key" ON "Order"("orderNumber");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Order_pickupCode_key" ON "Order"("pickupCode");
+
+-- CreateIndex
 CREATE INDEX "Order_customerId_idx" ON "Order"("customerId");
+
+-- CreateIndex
 CREATE INDEX "Order_businessId_idx" ON "Order"("businessId");
+
+-- CreateIndex
 CREATE INDEX "Order_status_idx" ON "Order"("status");
+
+-- CreateIndex
 CREATE INDEX "OrderItem_orderId_idx" ON "OrderItem"("orderId");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Review_orderId_key" ON "Review"("orderId");
+
+-- CreateIndex
 CREATE INDEX "Review_businessId_idx" ON "Review"("businessId");
+
+-- CreateIndex
 CREATE INDEX "Review_customerId_idx" ON "Review"("customerId");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "PaymentTransaction_orderId_key" ON "PaymentTransaction"("orderId");
+
+-- CreateIndex
+CREATE INDEX "PaymentTransaction_providerTxId_idx" ON "PaymentTransaction"("providerTxId");
+
+-- CreateIndex
+CREATE INDEX "PaymentTransaction_provider_idx" ON "PaymentTransaction"("provider");
+
+-- CreateIndex
 CREATE INDEX "AuditLog_entityType_entityId_idx" ON "AuditLog"("entityType", "entityId");
 
+-- CreateIndex
 CREATE UNIQUE INDEX "District_name_key" ON "District"("name");
+
+-- CreateIndex
+CREATE INDEX "District_geom_idx" ON "District" USING GIST ("geom");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Mahalla_soatoCode_key" ON "Mahalla"("soatoCode");
+
+-- CreateIndex
 CREATE INDEX "Mahalla_districtCode_idx" ON "Mahalla"("districtCode");
-CREATE INDEX "Street_name_idx" ON "Street"("name");
+
+-- CreateIndex
+CREATE INDEX "Mahalla_name_idx" ON "Mahalla" USING GIN ("name" gin_trgm_ops);
+
+-- CreateIndex
+CREATE INDEX "Mahalla_geom_idx" ON "Mahalla" USING GIST ("geom");
+
+-- CreateIndex
+CREATE INDEX "Street_name_idx" ON "Street" USING GIN ("name" gin_trgm_ops);
+
+-- CreateIndex
 CREATE INDEX "Street_mahallaSoato_idx" ON "Street"("mahallaSoato");
 
--- Spatial GIST Indexes
-CREATE INDEX IF NOT EXISTS "BusinessProfile_location_idx" ON "BusinessProfile" USING GIST ("location");
-CREATE INDEX IF NOT EXISTS "District_geom_idx" ON "District" USING GIST ("geom");
-CREATE INDEX IF NOT EXISTS "Mahalla_geom_idx" ON "Mahalla" USING GIST ("geom");
-CREATE INDEX IF NOT EXISTS "Street_geom_idx" ON "Street" USING GIST ("geom");
+-- CreateIndex
+CREATE INDEX "Street_geom_idx" ON "Street" USING GIST ("geom");
 
--- Foreign Keys
+-- AddForeignKey
 ALTER TABLE "BusinessProfile" ADD CONSTRAINT "BusinessProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Listing" ADD CONSTRAINT "Listing_businessId_fkey" FOREIGN KEY ("businessId") REFERENCES "BusinessProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Order" ADD CONSTRAINT "Order_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Order" ADD CONSTRAINT "Order_businessId_fkey" FOREIGN KEY ("businessId") REFERENCES "BusinessProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "OrderItem" ADD CONSTRAINT "OrderItem_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "OrderItem" ADD CONSTRAINT "OrderItem_listingId_fkey" FOREIGN KEY ("listingId") REFERENCES "Listing"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Review" ADD CONSTRAINT "Review_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Review" ADD CONSTRAINT "Review_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Review" ADD CONSTRAINT "Review_businessId_fkey" FOREIGN KEY ("businessId") REFERENCES "BusinessProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "PaymentTransaction" ADD CONSTRAINT "PaymentTransaction_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;

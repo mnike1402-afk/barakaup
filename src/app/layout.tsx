@@ -42,6 +42,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className="h-full antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preload" as="image" href="/images/hero-fresh.jpg" fetchPriority="high" />
+      </head>
       <body className="min-h-full flex flex-col bg-[#FBF9F5] text-stone-900 pb-20 md:pb-0 selection:bg-[#C9452A] selection:text-white">
         <LanguageProvider>
           <AuthProvider>

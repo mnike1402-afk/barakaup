@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
   MapPin,
@@ -12,10 +12,8 @@ import {
   ChevronRight,
   AlertCircle,
   Plus,
-  Minus,
   Check,
   ShoppingBag,
-  Store,
   Navigation,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
@@ -83,33 +81,36 @@ export default function MarketplacePage() {
     { key: 'Groceries', label: t.catGroceries || 'Groceries' },
   ];
 
-  const fetchListings = async (overrideSearch?: string) => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      const currentQuery = overrideSearch !== undefined ? overrideSearch : search;
-      if (currentQuery) params.set('q', currentQuery);
-      if (category && category !== 'All' && category !== 'Favorites') params.set('category', category);
-      if (city && city !== 'All') params.set('city', city);
-      if (district && district !== 'All Districts') params.set('district', district);
-      if (minDiscount) params.set('minDiscount', minDiscount.toString());
-      if (sort) params.set('sort', sort);
-      params.set('page', page.toString());
-      params.set('limit', '12');
+  const fetchListings = useCallback(
+    async (overrideSearch?: string) => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams();
+        const currentQuery = overrideSearch !== undefined ? overrideSearch : search;
+        if (currentQuery) params.set('q', currentQuery);
+        if (category && category !== 'All' && category !== 'Favorites') params.set('category', category);
+        if (city && city !== 'All') params.set('city', city);
+        if (district && district !== 'All Districts') params.set('district', district);
+        if (minDiscount) params.set('minDiscount', minDiscount.toString());
+        if (sort) params.set('sort', sort);
+        params.set('page', page.toString());
+        params.set('limit', '12');
 
-      const res = await fetch(`/api/listings?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setListings(data.listings || []);
-        setTotalPages(data.pagination?.totalPages || 1);
-        setTotalCount(data.pagination?.total || 0);
+        const res = await fetch(`/api/listings?${params.toString()}`);
+        if (res.ok) {
+          const data = await res.json();
+          setListings(data.listings || []);
+          setTotalPages(data.pagination?.totalPages || 1);
+          setTotalCount(data.pagination?.total || 0);
+        }
+      } catch (err) {
+        logger.error('Failed to fetch marketplace listings', err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      logger.error('Failed to fetch marketplace listings', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [category, city, district, minDiscount, sort, page, search]
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -126,7 +127,7 @@ export default function MarketplacePage() {
       }
     }
     fetchListings();
-  }, [category, city, district, minDiscount, sort, page]);
+  }, [fetchListings, search]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -415,9 +416,12 @@ export default function MarketplacePage() {
                 <img
                   src={
                     listing.imageUrl ||
-                    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80'
+                    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75'
                   }
                   alt={listing.title}
+                  loading="lazy"
+                  width={320}
+                  height={192}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
 

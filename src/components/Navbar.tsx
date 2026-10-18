@@ -6,7 +6,6 @@ import { useCart } from '@/context/CartContext';
 import { useLanguage, Language } from '@/context/LanguageContext';
 import {
   ShoppingBag,
-  User,
   LogOut,
   MapPin,
   Menu,

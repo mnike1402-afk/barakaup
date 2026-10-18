@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, AlertTriangle, ArrowLeft, Lock } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Lock } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function PrivacyPolicyPage() {
@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-xs font-black text-[#1E3A2F] uppercase tracking-wider bg-[#E8F0EB] px-3 py-1 rounded-full w-fit">
           <Lock className="w-3.5 h-3.5" />
-          <span>O‘zbekiston Respublikasi «Shaxsiy ma’lumotlar to‘g‘risida»gi Qonuni (№ O‘RQ-547)</span>
+          <span>Shaxsiy ma’lumotlarni himoya qilish [ПРОВЕРИТЬ ЮРИСТОМ]</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
           {language === 'ru' ? 'Политика конфиденциальности' : 'Maxfiylik Siyosati'}
@@ -61,7 +61,7 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-2">
           <h2 className="text-base font-black text-stone-900">2. Ma’lumotlarni O‘zbekiston hududida saqlash talabi</h2>
           <p className="text-stone-700">
-            O‘zbekiston Respublikasining 2019-yil 2-iyuldagi «Shaxsiy ma’lumotlar to‘g‘risida»gi Qonuni 27-1-moddasiga
+            O‘zbekiston Respublikasining shaxsiy ma’lumotlar to‘g‘risidagi qonunchiligi talablariga [ПРОВЕРИТЬ ЮРИСТОМ: O‘RQ-547, 27-1-modda]
             muvofiq, O‘zbekiston Respublikasi fuqarolarining shaxsiy ma’lumotlariga axborot texnologiyalaridan
             foydalangan holda ishlov berishda ularning jismonan O‘zbekiston Respublikasi hududida joylashgan
             serverlarda saqlanishi ta’minlanadi.

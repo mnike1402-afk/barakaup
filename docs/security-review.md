@@ -167,4 +167,4 @@ Configured in [`next.config.ts`](file:///c:/Users/Kiot/Documents/barakaUP/next.c
 All security requirements and regression suites were executed against the live PostgreSQL + PostGIS database:
 - **`src/lib/epic5-payments-security.test.ts`**: 16/16 tests passing.
 - **`src/lib/security.test.ts`**: Environment validation, PII redaction, rate limiting tests passing.
-- **`src/lib/pickup.test.ts`**: Atomic PIN lockout (3 attempts) passing.
+- **`src/lib/pickup.test.ts`**: Atomic PIN lockout (5 attempts, MAX_PIN_ATTEMPTS = 5) passing.

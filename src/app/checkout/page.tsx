@@ -7,13 +7,11 @@ import {
   Trash2,
   Plus,
   Minus,
-  CreditCard,
   ShieldCheck,
   MapPin,
   Clock,
   ArrowRight,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';

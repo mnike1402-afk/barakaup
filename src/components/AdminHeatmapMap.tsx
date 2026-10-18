@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Flame, RefreshCw, Layers, MapPin, Award } from 'lucide-react';
+import { Flame, RefreshCw, Layers, Award } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const ANDIJAN_CENTER: [number, number] = [72.3442, 40.7825];
@@ -29,8 +29,17 @@ export default function AdminHeatmapMap() {
       container: mapContainer.current,
       style: MAP_STYLE,
       center: ANDIJAN_CENTER,
-      zoom: 12,
+      attributionControl: false,
     });
+
+    map.addControl(
+      new maplibregl.AttributionControl({
+        compact: false,
+        customAttribution:
+          '© <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> | © <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+      }),
+      'bottom-right'
+    );
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     mapRef.current = map;
@@ -159,6 +168,12 @@ export default function AdminHeatmapMap() {
       {/* Heatmap Map Container */}
       <div className="relative h-[480px] rounded-3xl overflow-hidden border border-[#E8E3D9] shadow-sm bg-stone-100">
         <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
+        <div
+          data-testid="map-attribution"
+          className="absolute bottom-1 right-1 z-10 bg-white/90 backdrop-blur-xs text-[10px] text-stone-600 px-2 py-0.5 rounded shadow-xs pointer-events-auto"
+        >
+          © <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenFreeMap</a> | © <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenMapTiles</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="hover:underline">OpenStreetMap</a>
+        </div>
         {loading && (
           <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center gap-2 text-xs font-bold text-stone-700 z-20">
             <RefreshCw className="w-4 h-4 animate-spin text-[#1E3A2F]" />

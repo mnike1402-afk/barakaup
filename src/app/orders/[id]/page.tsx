@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
+import React, { useEffect, useState, use, useCallback } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -9,8 +9,6 @@ import {
   Phone,
   ShieldCheck,
   AlertCircle,
-  Copy,
-  Check,
   ArrowLeft,
   Navigation,
   Printer,
@@ -75,7 +73,6 @@ export default function OrderDetailPage({
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Review states
@@ -110,7 +107,7 @@ export default function OrderDetailPage({
     }
   };
 
-  const fetchOrder = async () => {
+  const fetchOrder = useCallback(async () => {
     try {
       const res = await fetch(`/api/orders/${id}`);
       if (res.ok) {
@@ -125,22 +122,14 @@ export default function OrderDetailPage({
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchOrder();
     const interval = setInterval(fetchOrder, 10000);
     return () => clearInterval(interval);
-  }, [id]);
+  }, [fetchOrder]);
 
-  const copyCode = () => {
-    if (order?.pickupCode) {
-      navigator.clipboard.writeText(order.pickupCode);
-      toast.success(t.orderCopiedNotification);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
 
   const handleCancel = () => {
     showConfirm({

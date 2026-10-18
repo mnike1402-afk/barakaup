@@ -7,6 +7,7 @@ import {
   generateQrToken,
   verifyQrToken,
   verifyPinAttemptAtomic,
+  MAX_PIN_ATTEMPTS,
 } from './pickup';
 
 describe('Pickup Code Service', () => {
@@ -162,6 +163,35 @@ describe('Pickup Code Service', () => {
       expect(res6.success).toBe(false);
       expect(res6.isLocked).toBe(true);
       expect(res6.reason).toBe('PIN_LOCKED');
+    });
+  });
+
+  describe('MAX_PIN_ATTEMPTS Parity and Documentation Enforcement', () => {
+    it('defines MAX_PIN_ATTEMPTS as exactly 5', () => {
+      expect(MAX_PIN_ATTEMPTS).toBe(5);
+    });
+
+    it('enforces that documentation files strictly declare MAX_PIN_ATTEMPTS = 5 and fail on drift', async () => {
+      const fs = await import('fs');
+      const path = await import('path');
+
+      const docFiles = [
+        'docs/api.md',
+        'docs/architecture.md',
+        'docs/security-review.md',
+      ];
+
+      for (const relPath of docFiles) {
+        const fullPath = path.resolve(process.cwd(), relPath);
+        expect(fs.existsSync(fullPath)).toBe(true);
+        const text = fs.readFileSync(fullPath, 'utf8');
+
+        // Must explicitly document 5 attempts or MAX_PIN_ATTEMPTS = 5
+        expect(text).toMatch(/5 (failed PIN attempts|consecutive failed attempts|attempts, MAX_PIN_ATTEMPTS = 5)/);
+        // Must NOT contain outdated "3 failed PIN attempts" or "3 consecutive failed attempts"
+        expect(text).not.toContain('3 failed PIN attempts');
+        expect(text).not.toContain('3 consecutive failed attempts');
+      }
     });
   });
 });

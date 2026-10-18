@@ -3,8 +3,19 @@ import { prisma } from '../prisma';
 import { logger } from '../logger';
 import { PaymentIntentInput, PaymentIntentResult, PaymentProvider, PaymentVerificationResult } from './types';
 
+/**
+ * Uzum Pay Payment Adapter
+ * Status: UNVERIFIED (Public specification requires merchant agreement & partner portal access).
+ * Sandbox/Mock is active for development and demo mode.
+ * Portal: https://business.uzum.uz / https://pay.uzum.uz
+ * Checklist: See docs/PAYMENTS-CHECKLIST.md
+ */
+export const UZUM_ADAPTER_STATUS = 'UNVERIFIED' as const;
+export const UZUM_DOCS_URL = 'https://business.uzum.uz';
+
 export class UzumPaymentProvider implements PaymentProvider {
   name = 'UZUM' as const;
+  status = UZUM_ADAPTER_STATUS;
   private merchantId = process.env.UZUM_MERCHANT_ID;
   private secretKey = process.env.UZUM_SECRET_KEY;
 

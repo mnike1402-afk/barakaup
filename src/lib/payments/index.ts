@@ -3,7 +3,6 @@ import {
   PaymentIntentResult,
   PaymentProvider,
   PaymentVerificationResult,
-  PaymentProviderType,
 } from './types';
 import { ClickPaymentProvider } from './click';
 import { PaymePaymentProvider } from './payme';
@@ -20,7 +19,7 @@ export * from './cash';
  * Mock Payment Provider for local testing & development.
  */
 export class MockPaymentProvider implements PaymentProvider {
-  name: 'MOCK' = 'MOCK';
+  name = 'MOCK' as const;
 
   async createPaymentIntent(input: PaymentIntentInput): Promise<PaymentIntentResult> {
     const transactionId = `mock_tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;

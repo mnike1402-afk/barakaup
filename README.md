@@ -106,6 +106,12 @@ All demo accounts share the password: **`Password123!`**
 5. **PII Masking Logger**:
    - Structured JSON logging stripping passwords, session tokens, phone numbers (`+998*********`), and emails (`u***@domain.com`) from both structured objects and free-form error texts.
 
+6. **Payment Gateways & Sandbox Policy**:
+   - **Payme**: VERIFIED JSON-RPC 2.0 integration ([Documentation](https://developer.help.paycom.uz/metody-merchant-api)).
+   - **Click**: VERIFIED Prepare / Complete integration ([Documentation](https://docs.click.uz/click-api/)).
+   - **Uzum Pay**: **UNVERIFIED** (Requires merchant agreement and private sandbox verification by team; see [docs/PAYMENTS-CHECKLIST.md](file:///c:/Users/Kiot/Documents/barakaUP/docs/PAYMENTS-CHECKLIST.md)).
+   - **CASH / MOCK**: Active for demo mode and customer pickup in Andijan (strict anti-fraud limits: max 2 uncollected orders, locked after 2 no-shows).
+
 ---
 
 ## 🧪 Automated Testing Commands

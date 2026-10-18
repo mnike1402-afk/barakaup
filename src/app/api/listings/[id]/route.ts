@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, requireSellerWithProfile } from '@/lib/auth';
+import { requireSellerWithProfile } from '@/lib/auth';
 import { calculateDiscountedPrice } from '@/lib/pricing';
 
 const updateListingSchema = z.object({
@@ -17,7 +17,7 @@ const updateListingSchema = z.object({
 });
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {

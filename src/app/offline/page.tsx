@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { WifiOff, RefreshCw, QrCode, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { WifiOff, RefreshCw, QrCode, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
@@ -22,10 +23,19 @@ import {
   Check,
   AlertCircle,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { sound } from '@/lib/sound';
-import StoreMap from '@/components/StoreMap';
 import PickupCountdown from '@/components/PickupCountdown';
 import { useFavorites } from '@/context/FavoritesContext';
+
+const StoreMap = dynamic(() => import('@/components/StoreMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[400px] bg-stone-100 rounded-3xl animate-pulse flex items-center justify-center text-xs text-stone-400">
+      Xarita yuklanmoqda...
+    </div>
+  ),
+});
 
 interface ListingItem {
   id: string;
@@ -61,6 +71,7 @@ const CATEGORY_ITEMS = [
 ];
 
 export default function HomePage() {
+  const router = useRouter();
   const { t, language } = useLanguage();
   const { addItem, items } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -143,7 +154,7 @@ export default function HomePage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            window.location.href = `/marketplace?q=${encodeURIComponent(searchQuery)}`;
+            router.push(`/marketplace?q=${encodeURIComponent(searchQuery)}`);
           }}
           className="relative flex items-center"
         >
@@ -206,8 +217,12 @@ export default function HomePage() {
             <div className="md:col-span-5 relative">
               <div className="relative mx-auto max-w-sm rounded-3xl overflow-hidden border border-white/20 shadow-2xl bg-[#142820] group">
                 <img
-                  src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80"
+                  src="/images/hero-fresh.jpg"
                   alt="Fresh Surplus Meals"
+                  fetchPriority="high"
+                  loading="eager"
+                  width={384}
+                  height={224}
                   className="w-full h-56 sm:h-64 object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-3 right-3 bg-[#C9452A] text-white font-black text-xs px-3 py-1 rounded-full shadow-md">
@@ -338,9 +353,12 @@ export default function HomePage() {
                     <img
                       src={
                         listing.imageUrl ||
-                        'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80'
+                        'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=400&q=75'
                       }
                       alt={listing.title}
+                      loading="lazy"
+                      width={320}
+                      height={192}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
 

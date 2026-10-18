@@ -8,7 +8,7 @@ export async function POST(request: Request) {
 
     const result = await handleUzumWebhook(rawBody, signature);
     return NextResponse.json(result.body, { status: result.status });
-  } catch (err: unknown) {
+  } catch {
     return NextResponse.json({ error: 'Uzum webhook processing failed' }, { status: 500 });
   }
 }

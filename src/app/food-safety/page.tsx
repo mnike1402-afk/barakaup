@@ -29,8 +29,8 @@ export default function FoodSafetyPage() {
           </p>
           <p className="text-stone-700">
             {language === 'ru'
-              ? 'Стандарты пищевой безопасности разработаны на основе санитарных правил и норм Республики Узбекистан (СанПиН) в сфере общественного питания.'
-              : 'Ushbu oziq-ovqat xavfsizligi standartlari O‘zbekiston Respublikasi SanQvaN (SanPiN) talablari asosida tuzilgan.'}
+              ? 'Стандарты пищевой безопасности разработаны на основе санитарных правил и норм Республики Узбекистан (СанПиН) [ПРОВЕРИТЬ ЮРИСТОМ].'
+              : 'Ushbu oziq-ovqat xavfsizligi standartlari O‘zbekiston Respublikasi SanQvaN (SanPiN) talablari [ПРОВЕРИТЬ ЮРИСТОМ] asosida tuzilgan.'}
           </p>
         </div>
       </div>

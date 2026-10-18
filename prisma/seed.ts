@@ -15,6 +15,26 @@ async function main() {
   await prisma.businessProfile.deleteMany();
   await prisma.user.deleteMany();
 
+  // Baseline Launch Zone District for Andijon (if not already populated by geo pipeline)
+  const existingDistrict = await prisma.district.findFirst({
+    where: { code: 1703401 },
+  });
+  if (!existingDistrict) {
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "District" ("code", "name", "nameRu", "regionName", "isLaunchZone", "geom", "createdAt")
+      VALUES (
+        1703401,
+        'Andijon shahri',
+        'город Андижан',
+        'Andijon viloyati',
+        true,
+        ST_Multi(ST_GeomFromText('POLYGON((72.25 40.70, 72.45 40.70, 72.45 40.85, 72.25 40.85, 72.25 40.70))', 4326)),
+        CURRENT_TIMESTAMP
+      )
+      ON CONFLICT ("code") DO NOTHING;
+    `);
+  }
+
   const passwordHash = await bcrypt.hash('Password123!', 10);
 
   // 1. Admin Account

@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
     const result = await handleClickWebhook(params);
     return NextResponse.json(result);
-  } catch (err: unknown) {
+  } catch {
     return NextResponse.json({
       error: -8,
       error_note: 'Internal server error processing Click webhook',

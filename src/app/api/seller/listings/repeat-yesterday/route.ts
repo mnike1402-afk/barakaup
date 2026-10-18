@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger';
  * Duplicates the seller's most recent listing in 1 tap, automatically setting
  * the pickup window to today's matching hours and activating inventory.
  */
-export async function POST(request: Request) {
+export async function POST(_request: Request) {
   try {
     const { businessId, user } = await requireSellerWithProfile();
 

@@ -27,6 +27,7 @@ export interface PaymentVerificationResult {
 
 export interface PaymentProvider {
   name: PaymentProviderType;
+  status?: 'VERIFIED' | 'UNVERIFIED';
   createPaymentIntent(input: PaymentIntentInput): Promise<PaymentIntentResult>;
   verifyPayment(transactionId: string): Promise<PaymentVerificationResult>;
   refundPayment(transactionId: string, amount: number): Promise<boolean>;

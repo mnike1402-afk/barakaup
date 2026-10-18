@@ -59,7 +59,7 @@ BarakaUP is a modern, full-stack food surplus marketplace built for high resilie
 
 ### AD-5: Dual QR + 4-Digit PIN Handover Protocol
 - **QR Token:** Cryptographically signed HMAC-SHA256 token encoding `{orderId}.{timestamp}.{hmac}`. Decodable by camera scanner (`jsQR`) in the merchant dashboard.
-- **4-Digit PIN:** Single-use fallback PIN. Enforces atomic lockout after 3 consecutive failed attempts (`failedPinAttempts = 3`) to prevent brute forcing.
+- **4-Digit PIN:** Single-use fallback PIN. Enforces atomic lockout after 5 consecutive failed attempts (`failedPinAttempts = 5`, `MAX_PIN_ATTEMPTS = 5`) to prevent brute forcing.
 
 ---
 

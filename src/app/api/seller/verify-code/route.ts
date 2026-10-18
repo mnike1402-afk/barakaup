@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireSellerWithProfile } from '@/lib/auth';
-import { normalizePickupCode, isValidPickupCode, verifyQrToken, verifyPinAttemptAtomic } from '@/lib/pickup';
+import { normalizePickupCode, verifyQrToken, verifyPinAttemptAtomic } from '@/lib/pickup';
 import { canVerifyPickup } from '@/lib/order-state';
 
 export async function POST(request: Request) {
@@ -9,7 +9,6 @@ export async function POST(request: Request) {
     const { businessId, user } = await requireSellerWithProfile();
     const body = await request.json();
 
-    const rawInput = body.code || body.pickupCode || body.qrToken || body.pinCode;
     let targetPickupCode = body.pickupCode;
     let targetQrToken = body.qrToken;
     let targetPinCode = body.pinCode;

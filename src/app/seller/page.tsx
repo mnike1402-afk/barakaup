@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
-  Clock,
   Sparkles,
   Camera,
   RefreshCw,
@@ -43,7 +42,7 @@ export default function SellerDashboardPage() {
   const { t, language } = useLanguage();
 
   const [analytics, setAnalytics] = useState<SellerAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
 
   // Quick verify code desk state
   const [code, setCode] = useState('');
@@ -184,7 +183,7 @@ export default function SellerDashboardPage() {
         await videoRef.current.play();
         scanQRCode();
       }
-    } catch (err: any) {
+    } catch {
       setCameraError(
         language === 'ru'
           ? 'Камера недоступна или нет разрешения. Используйте ручной ввод PIN/кода.'

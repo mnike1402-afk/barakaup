@@ -16,8 +16,17 @@ export const CLICK_ERROR_CODES = {
   TRANSACTION_NOT_FOUND: -9,
 };
 
+/**
+ * Click Merchant API Adapter (Prepare / Complete)
+ * Status: VERIFIED
+ * Official Documentation: https://docs.click.uz/click-api/
+ */
+export const CLICK_DOCS_URL = 'https://docs.click.uz/click-api/';
+export const CLICK_ADAPTER_STATUS = 'VERIFIED' as const;
+
 export class ClickPaymentProvider implements PaymentProvider {
   name = 'CLICK' as const;
+  status = CLICK_ADAPTER_STATUS;
   private merchantId = process.env.CLICK_MERCHANT_ID;
   private serviceId = process.env.CLICK_SERVICE_ID;
   private secretKey = process.env.CLICK_SECRET_KEY;

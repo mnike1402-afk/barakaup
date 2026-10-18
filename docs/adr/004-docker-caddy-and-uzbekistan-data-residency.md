@@ -6,10 +6,10 @@ Accepted
 ## Context
 Deploying the BarakaUP / FoodGO MVP requires a production-ready, highly observable, low-overhead hosting topology that complies with regulatory requirements while providing automatic SSL certificates, zero-downtime rolling updates, and container isolation.
 
-### Legal Mandate: Uzbekistan Data Residency (Law No. ZRU-547)
-Article 27-1 of Law of the Republic of Uzbekistan No. ZRU-547 "On Personal Data" requires that owners and operators processing personal data of citizens of the Republic of Uzbekistan ensure its collection, systematization, and storage in databases located within the physical territory of the Republic of Uzbekistan.
+### Legal Mandate: Uzbekistan Data Residency [ПРОВЕРИТЬ ЮРИСТОМ]
+Legislation regarding personal data protection [ПРОВЕРИТЬ ЮРИСТОМ: Закон РУз «О персональных данных», требование о локализации баз данных] requires that owners and operators processing personal data of citizens of the Republic of Uzbekistan ensure its collection, systematization, and storage in databases located within the physical territory of the Republic of Uzbekistan.
 
-Foreign cloud services (e.g., AWS us-east-1, DigitalOcean Frankfurt, Vercel multi-region serverless) risk non-compliance with local data sovereignty enforcement.
+Foreign cloud services (e.g., AWS us-east-1, DigitalOcean Frankfurt, Vercel multi-region serverless) risk non-compliance with local data sovereignty enforcement. Commercial launch requires formal legal review.
 
 ## Decisions
 
@@ -30,7 +30,7 @@ Foreign cloud services (e.g., AWS us-east-1, DigitalOcean Frankfurt, Vercel mult
 ## Consequences
 
 ### Positive:
-- Strict compliance with Law No. ZRU-547 data residency requirements.
+- Strict compliance with Uzbekistan data residency regulations [ПРОВЕРИТЬ ЮРИСТОМ].
 - Extremely low operational cost ($15–$30/month for a 4 vCPU / 8 GB RAM VPS).
 - Zero external vendor lock-in; the entire system can be spun up on any Linux machine with `docker compose up`.
 - Automated HTTPS without manual certificate renewals.

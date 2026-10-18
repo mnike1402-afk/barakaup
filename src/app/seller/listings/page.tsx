@@ -3,18 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   Plus,
-  Package,
-  Calendar,
-  Clock,
-  Sparkles,
-  AlertCircle,
-  CheckCircle2,
-  Trash2,
   Eye,
   EyeOff,
-  Percent,
   X,
-  UploadCloud,
   ArrowLeft,
   Store,
   RefreshCw,

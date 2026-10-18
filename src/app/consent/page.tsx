@@ -29,8 +29,8 @@ export default function ConsentPage() {
           </p>
           <p className="text-stone-700">
             {language === 'ru'
-              ? 'Текст согласия на обработку персональных данных составлен в соответствии с требованиями Закона Республики Узбекистан «О персональных данных».'
-              : 'Shaxsiy ma’lumotlarni qayta ishlashga rozilik bildirish matni O‘RQ-547-sonli Qonun talablari asosida tuzilgan.'}
+              ? 'Текст согласия на обработку персональных данных составлен в соответствии с требованиями законодательства Республики Узбекистан [ПРОВЕРИТЬ ЮРИСТОМ].'
+              : 'Shaxsiy ma’lumotlarni qayta ishlashga rozilik bildirish matni qonunchilik talablari [ПРОВЕРИТЬ ЮРИСТОМ] asosida tuzilgan.'}
           </p>
         </div>
       </div>

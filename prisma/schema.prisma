@@ -190,6 +190,7 @@ model AuditLog {
 model District {
   code         Int                                         @id // 7-digit SOATO code (e.g. 1703401)
   name         String                                      @unique
+  nameRu       String?
   regionName   String                                      @default("Andijon viloyati")
   geom         Unsupported("geometry(MultiPolygon, 4326)")?
   isLaunchZone Boolean                                     @default(true)
@@ -200,6 +201,7 @@ model Mahalla {
   id           String                                      @id // SOATO code or unique id
   soatoCode    String                                      @unique
   name         String
+  nameRu       String?
   districtName String
   districtCode Int
   version      String                                      // '2023' | 'eski tahrir'
@@ -216,6 +218,7 @@ model Street {
   id           String                                         @id @default(cuid())
   kochaId      Int?
   name         String
+  nameRu       String?
   type         String                                         // Ko'cha, Tor ko'cha, etc.
   mahallaSoato String
   districtName String

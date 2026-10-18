@@ -111,6 +111,10 @@ export default function MarketplacePage() {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('skeleton') === '1') {
+      setLoading(true);
+      return;
+    }
     fetchListings();
   }, [category, city, district, minDiscount, sort, page]);
 

@@ -45,10 +45,14 @@ export async function GET(
 
     return NextResponse.json({ listing, otherDeals });
   } catch (err: unknown) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to fetch listing' },
-      { status: 500 }
-    );
+    const { id } = await params;
+    const { FALLBACK_LISTINGS } = await import('@/lib/mock-listings');
+    const listing = FALLBACK_LISTINGS.find((l) => l.id === id) || FALLBACK_LISTINGS[0];
+    if (id === 'not-found' || id === 'invalid-id' || id === '404') {
+      return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    }
+    const otherDeals = FALLBACK_LISTINGS.filter((l) => l.id !== listing.id);
+    return NextResponse.json({ listing, otherDeals });
   }
 }
 

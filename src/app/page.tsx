@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 import {
   Sparkles,
   ShoppingBag,
@@ -84,7 +85,7 @@ export default function HomePage() {
           setFeaturedListings(data.listings || []);
         }
       } catch (e) {
-        console.error(e);
+        logger.error('Failed to load featured listings', e);
       } finally {
         setLoading(false);
       }

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatUZS, calculateDiscountedPrice } from '@/lib/pricing';
+import { logger } from '@/lib/logger';
 import {
   Plus,
   Store,
@@ -77,7 +78,7 @@ export default function SellerListingsPage() {
         setListings(storeListings);
       }
     } catch (e) {
-      console.error(e);
+      logger.error('Failed to load store listings', e);
     } finally {
       setLoading(false);
     }
@@ -145,7 +146,7 @@ export default function SellerListingsPage() {
       await fetch(`/api/listings/${id}`, { method: 'DELETE' });
       fetchListings();
     } catch (e) {
-      console.error(e);
+      logger.error('Failed to deactivate listing', e);
     }
   };
 

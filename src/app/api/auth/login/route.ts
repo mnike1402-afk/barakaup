@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, signToken, AUTH_COOKIE_NAME } from '@/lib/auth';
-import { checkRateLimit, AUTH_RATE_LIMIT, getClientIp, createRateLimitResponse } from '@/lib/rate-limit';
+import { checkRateLimit, AUTH_RATE_LIMIT, AUTH_ACCOUNT_RATE_LIMIT, getClientIp, createRateLimitResponse } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 
 const loginSchema = z.object({
@@ -13,14 +13,20 @@ const loginSchema = z.object({
 export async function POST(request: Request) {
   try {
     const clientIp = getClientIp(request);
-    const rateLimit = checkRateLimit(clientIp, AUTH_RATE_LIMIT);
-    if (!rateLimit.success) {
-      logger.warn('Login rate limit exceeded', { ip: clientIp });
-      return createRateLimitResponse(rateLimit);
+    const ipRateLimit = checkRateLimit(clientIp, AUTH_RATE_LIMIT);
+    if (!ipRateLimit.success) {
+      logger.warn('Login rate limit exceeded by IP', { ip: clientIp });
+      return createRateLimitResponse(ipRateLimit);
     }
 
     const body = await request.json();
     const data = loginSchema.parse(body);
+
+    const accountRateLimit = checkRateLimit(data.email.toLowerCase(), AUTH_ACCOUNT_RATE_LIMIT);
+    if (!accountRateLimit.success) {
+      logger.warn('Login rate limit exceeded for account', { email: data.email, ip: clientIp });
+      return createRateLimitResponse(accountRateLimit);
+    }
 
     const user = await prisma.user.findUnique({
       where: { email: data.email.toLowerCase() },

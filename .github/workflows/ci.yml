@@ -51,6 +51,9 @@ jobs:
       - name: Run Database Migrations (PostGIS)
         run: npx prisma migrate deploy
 
+      - name: Verify Zero Migration Drift (prisma migrate diff)
+        run: npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+
       - name: Run ESLint
         run: npm run lint
 

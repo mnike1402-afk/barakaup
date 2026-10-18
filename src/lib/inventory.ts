@@ -93,14 +93,27 @@ export async function reserveStockTransaction(
 }
 
 /**
- * Atomically restores stock when an order is cancelled.
- * Automatically switches status from SOLD_OUT back to ACTIVE.
- * Idempotency safeguard: Checks that the order is actually in a cancellable state.
+ * Atomically cancels an order and restores inventory in a single database transaction.
+ *
+ * 1. Atomically updates Order status to 'CANCELLED':
+ *    UPDATE "Order"
+ *    SET status = 'CANCELLED', "cancelledAt" = CURRENT_TIMESTAMP, "cancellationReason" = $reason, "updatedAt" = CURRENT_TIMESTAMP
+ *    WHERE id = $orderId AND status IN ('PENDING', 'CONFIRMED')
+ *    RETURNING id;
+ *
+ *    If affected rows !== 1, aborts immediately without restoring inventory.
+ *    This completely prevents race condition double-restock if multiple cancel requests arrive simultaneously.
+ *
+ * 2. Restores inventory quantity for each item and transitions status from SOLD_OUT to ACTIVE
+ *    ONLY IF the listing has NOT expired (pickupEnd > CURRENT_TIMESTAMP) and has NOT been
+ *    suspended or inactivated by merchant/admin (status NOT IN ('SUSPENDED', 'INACTIVE', 'EXPIRED')).
  */
-export async function restoreStockTransaction(
+export async function cancelOrderAndRestoreStock(
   tx: Prisma.TransactionClient,
-  orderId: string
-): Promise<void> {
+  orderId: string,
+  cancellationReason: string = 'Order cancelled'
+): Promise<{ orderId: string; restoredItemsCount: number }> {
+  // Fetch order items to know what items and quantities to restore
   const order = await tx.order.findUnique({
     where: { id: orderId },
     include: { orderItems: true },
@@ -110,19 +123,50 @@ export async function restoreStockTransaction(
     throw new Error(`Order ${orderId} not found`);
   }
 
-  // If already cancelled, do not restore stock again (idempotency guard)
-  if (order.status === 'CANCELLED') {
-    return;
+  // Atomic conditional transition on Order
+  const updatedOrders = await tx.$queryRaw<Array<{ id: string }>>`
+    UPDATE "Order"
+    SET 
+      status = 'CANCELLED',
+      "cancelledAt" = CURRENT_TIMESTAMP,
+      "cancellationReason" = ${cancellationReason},
+      "updatedAt" = CURRENT_TIMESTAMP
+    WHERE id = ${orderId} AND status IN ('PENDING', 'CONFIRMED')
+    RETURNING id;
+  `;
+
+  if (!updatedOrders || updatedOrders.length !== 1) {
+    throw new Error(
+      `Cannot cancel order ${orderId}: current status is '${order.status}' (must be PENDING or CONFIRMED)`
+    );
   }
 
+  // Atomically restore quantity for each item
   for (const item of order.orderItems) {
     await tx.$executeRaw`
       UPDATE "Listing"
       SET 
         quantity = quantity + ${item.quantity},
-        status = CASE WHEN status = 'SOLD_OUT' THEN 'ACTIVE' ELSE status END,
+        status = CASE 
+          WHEN status = 'SOLD_OUT' AND "pickupEnd" > CURRENT_TIMESTAMP AND status NOT IN ('SUSPENDED', 'INACTIVE', 'EXPIRED') THEN 'ACTIVE'
+          ELSE status 
+        END,
         "updatedAt" = CURRENT_TIMESTAMP
       WHERE id = ${item.listingId};
     `;
   }
+
+  return { orderId, restoredItemsCount: order.orderItems.length };
 }
+
+/**
+ * Backward-compatible wrapper for atomic cancellation and stock restoration.
+ */
+export async function restoreStockTransaction(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  cancellationReason: string = 'Order cancelled'
+): Promise<void> {
+  await cancelOrderAndRestoreStock(tx, orderId, cancellationReason);
+}
+

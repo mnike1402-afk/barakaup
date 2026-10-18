@@ -18,6 +18,7 @@ import { useCart } from '@/context/CartContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { useToast } from '@/context/ToastContext';
+import { logger } from '@/lib/logger';
 import { sound } from '@/lib/sound';
 import PickupCountdown from '@/components/PickupCountdown';
 import { CITIES_AND_DISTRICTS } from '@/components/Navbar';
@@ -109,7 +110,7 @@ export default function MarketplacePage() {
         setTotalCount(data.pagination?.total || 0);
       }
     } catch (err) {
-      console.error(err);
+      logger.error('Failed to fetch marketplace listings', err);
     } finally {
       setLoading(false);
     }

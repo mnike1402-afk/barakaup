@@ -1,6 +1,7 @@
 /**
  * Structured logger with automatic PII sanitization.
- * Strips or masks passwords, tokens, full emails, and phone numbers before logging.
+ * Strips or masks passwords, tokens, full emails, and phone numbers before logging,
+ * both in structured key-value objects and within arbitrary free-form text/error messages.
  */
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -18,6 +19,9 @@ const SENSITIVE_KEYS = new Set([
   'cookie',
 ]);
 
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+const PHONE_REGEX = /(?:\+?998[\s-]?)?(?:\(?\d{2}\)?[\s-]?)?\d{3}[\s-]?\d{2}[\s-]?\d{2}/g;
+
 export function maskEmail(email: string): string {
   if (!email || !email.includes('@')) return email;
   const [local, domain] = email.split('@');
@@ -30,6 +34,24 @@ export function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 6) return '***';
   return `+${digits.slice(0, 3)}***${digits.slice(-2)}`;
+}
+
+/**
+ * Masks any email addresses and phone numbers embedded within arbitrary text/error messages.
+ */
+export function maskText(text: string): string {
+  if (!text || typeof text !== 'string') return text;
+
+  let masked = text.replace(EMAIL_REGEX, (match) => maskEmail(match));
+  masked = masked.replace(PHONE_REGEX, (match) => {
+    const digitsOnly = match.replace(/\D/g, '');
+    if (digitsOnly.length >= 7 && digitsOnly.length <= 13) {
+      return maskPhone(match);
+    }
+    return match;
+  });
+
+  return masked;
 }
 
 export function sanitizeValue(key: string, value: unknown): unknown {
@@ -46,7 +68,7 @@ export function sanitizeValue(key: string, value: unknown): unknown {
     if (lowerKey.includes('phone') || /^\+?998\d{9}$/.test(value)) {
       return maskPhone(value);
     }
-    return value;
+    return maskText(value);
   }
 
   if (Array.isArray(value)) {
@@ -70,11 +92,12 @@ function formatLogMessage(
   context?: Record<string, unknown>
 ): string {
   const timestamp = new Date().toISOString();
+  const sanitizedMessage = maskText(message);
   const sanitizedContext = context ? sanitizeValue('root', context) : undefined;
   return JSON.stringify({
     timestamp,
     level: level.toUpperCase(),
-    message,
+    message: sanitizedMessage,
     ...(sanitizedContext ? { context: sanitizedContext } : {}),
   });
 }
@@ -94,8 +117,12 @@ export const logger = {
   error(message: string, error?: unknown, context?: Record<string, unknown>) {
     const errorDetails =
       error instanceof Error
-        ? { errorName: error.name, errorMessage: error.message, stack: error.stack }
-        : { error };
+        ? {
+            errorName: error.name,
+            errorMessage: maskText(error.message),
+            stack: error.stack ? maskText(error.stack) : undefined,
+          }
+        : { error: typeof error === 'string' ? maskText(error) : error };
     console.error(
       formatLogMessage('error', message, {
         ...errorDetails,

@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import Link from 'next/link';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { logger } from '@/lib/logger';
 
 export default function ErrorPage({
   error,
@@ -11,7 +13,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('Unhandled app error:', error);
+    logger.error('Unhandled app error', error);
   }, [error]);
 
   return (
@@ -33,12 +35,12 @@ export default function ErrorPage({
           <RefreshCw className="w-4 h-4" />
           <span>Try Again</span>
         </button>
-        <a
+        <Link
           href="/"
           className="inline-flex items-center text-xs font-bold text-stone-600 hover:text-stone-900"
         >
           Return to Home
-        </a>
+        </Link>
       </div>
     </div>
   );

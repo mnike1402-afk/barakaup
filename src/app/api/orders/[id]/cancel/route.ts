@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { assertValidTransition, canCustomerCancelOrder } from '@/lib/order-state';
-import { restoreStockTransaction } from '@/lib/inventory';
+import { cancelOrderAndRestoreStock } from '@/lib/inventory';
 
 export async function POST(
   request: Request,
@@ -53,17 +53,11 @@ export async function POST(
       // State machine check
       assertValidTransition(order.status, 'CANCELLED');
 
-      // 2. Restore inventory safely
-      await restoreStockTransaction(tx, order.id);
+      // 2. Atomic conditional cancellation and stock restoration in one step
+      await cancelOrderAndRestoreStock(tx, order.id, reason);
 
-      // 3. Update order status
-      const updated = await tx.order.update({
+      const updated = await tx.order.findUniqueOrThrow({
         where: { id: order.id },
-        data: {
-          status: 'CANCELLED',
-          cancelledAt: new Date(),
-          cancellationReason: reason,
-        },
       });
 
       // 4. Audit log

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireSellerWithProfile } from '@/lib/auth';
 import { assertValidTransition } from '@/lib/order-state';
-import { restoreStockTransaction } from '@/lib/inventory';
+import { cancelOrderAndRestoreStock } from '@/lib/inventory';
 
 const statusUpdateSchema = z.object({
   status: z.enum(['CONFIRMED', 'READY_FOR_PICKUP', 'CANCELLED']),
@@ -37,20 +37,19 @@ export async function PATCH(
       // State machine validation
       assertValidTransition(order.status, data.status);
 
-      // If merchant cancels the order, restore inventory atomically
+      let res;
+      // If merchant cancels the order, restore inventory atomically and transition order
       if (data.status === 'CANCELLED') {
-        await restoreStockTransaction(tx, order.id);
+        await cancelOrderAndRestoreStock(tx, order.id, data.reason || 'Cancelled by merchant');
+        res = await tx.order.findUniqueOrThrow({ where: { id } });
+      } else {
+        res = await tx.order.update({
+          where: { id },
+          data: {
+            status: data.status,
+          },
+        });
       }
-
-      const res = await tx.order.update({
-        where: { id },
-        data: {
-          status: data.status,
-          cancellationReason:
-            data.status === 'CANCELLED' ? data.reason || 'Cancelled by merchant' : undefined,
-          cancelledAt: data.status === 'CANCELLED' ? new Date() : undefined,
-        },
-      });
 
       // Audit log
       await tx.auditLog.create({

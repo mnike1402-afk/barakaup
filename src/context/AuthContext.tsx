@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { logger } from '@/lib/logger';
 
 export interface UserSession {
   userId: string;
@@ -91,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       router.push('/');
       router.refresh();
     } catch (e) {
-      console.error('Logout error', e);
+      logger.error('Logout error', e);
     }
   };
 

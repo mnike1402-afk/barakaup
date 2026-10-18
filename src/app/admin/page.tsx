@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatUZS } from '@/lib/pricing';
+import { logger } from '@/lib/logger';
 import {
   ShieldCheck,
   DollarSign,
@@ -51,7 +52,7 @@ export default function AdminDashboardPage() {
         setUsers(u.users || []);
       }
     } catch (e) {
-      console.error('Failed to load admin data:', e);
+      logger.error('Failed to load admin data', e);
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export default function AdminDashboardPage() {
         await fetchAdminData();
       }
     } catch (e) {
-      console.error('Failed to moderate listing:', e);
+      logger.error('Failed to moderate listing', e);
     } finally {
       setActionLoadingId(null);
     }

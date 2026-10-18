@@ -39,6 +39,8 @@ const envSchema = z.object({
   PAYME_SECRET_KEY: z.string().optional(),
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   MAP_STYLE_URL: z.string().default('https://tiles.openfreemap.org/styles/bright'),
+  QR_HMAC_SECRET: z.string().min(32, 'QR_HMAC_SECRET must be at least 32 characters').optional(),
+  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
 });
 
 const defaultInsecureSecrets = [

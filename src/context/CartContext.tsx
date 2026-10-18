@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 export interface CartItem {
   listingId: string;
@@ -59,7 +60,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch (e) {
-      console.warn('Failed to parse cart storage:', e);
+      logger.warn('Failed to parse cart storage', { error: String(e) });
       try {
         localStorage.removeItem(CART_STORAGE_KEY);
       } catch {
@@ -75,7 +76,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
       } catch (e) {
-        console.warn('Failed to save cart to localStorage:', e);
+        logger.warn('Failed to save cart to localStorage', { error: String(e) });
       }
     }
   }, [items, initialized]);

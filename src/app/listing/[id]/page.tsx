@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, use } from 'react';
+import { logger } from '@/lib/logger';
 import {
   Clock,
   MapPin,
@@ -75,7 +76,7 @@ export default function ListingDetailPage({
           setListing(data.listing);
         }
       } catch (e) {
-        console.error(e);
+        logger.error('Failed to load listing details', e);
       } finally {
         setLoading(false);
       }

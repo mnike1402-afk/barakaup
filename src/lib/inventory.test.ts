@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { prisma } from './prisma';
-import { reserveStockTransaction, restoreStockTransaction } from './inventory';
+import { reserveStockTransaction, restoreStockTransaction, cancelOrderAndRestoreStock } from './inventory';
 
 describe('Inventory & Concurrency Service', () => {
   let businessId: string;
@@ -194,15 +194,182 @@ describe('Inventory & Concurrency Service', () => {
     });
 
     await prisma.$transaction(async (tx) => {
-      await restoreStockTransaction(tx, order.id);
-      await tx.order.update({
-        where: { id: order.id },
-        data: { status: 'CANCELLED' },
-      });
+      await cancelOrderAndRestoreStock(tx, order.id, 'Test cancel');
     });
 
     const restoredListing = await prisma.listing.findUnique({ where: { id: listing.id } });
     expect(restoredListing?.quantity).toBe(2);
     expect(restoredListing?.status).toBe('ACTIVE');
+  });
+
+  it('handles 10 concurrent cancellations of the same order restoring stock exactly once', async () => {
+    if (!dbAvailable) return;
+    const listing = await prisma.listing.create({
+      data: {
+        businessId,
+        title: 'Concurrent Cancel Non Bread',
+        description: 'Tandir bread',
+        category: 'Bakery',
+        originalPrice: 10000,
+        discountPercentage: 40,
+        discountedPrice: 6000,
+        quantity: 0,
+        pickupStart: new Date(),
+        pickupEnd: new Date(Date.now() + 3600000),
+        expiryDate: new Date(Date.now() + 86400000),
+        status: 'SOLD_OUT',
+      },
+    });
+
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: 'BUP-TEST-RACE-001',
+        customerId: testUserId,
+        businessId,
+        totalOriginal: 20000,
+        totalDiscounted: 12000,
+        pickupCode: 'BUP-RC01',
+        pickupStart: new Date(),
+        pickupEnd: new Date(Date.now() + 3600000),
+        status: 'CONFIRMED',
+        orderItems: {
+          create: [
+            {
+              listingId: listing.id,
+              title: listing.title,
+              quantity: 2,
+              pricePerUnit: 6000,
+              totalPrice: 12000,
+            },
+          ],
+        },
+      },
+    });
+
+    // Launch 10 simultaneous cancellation attempts
+    const attempts = Array.from({ length: 10 }).map(() =>
+      prisma.$transaction((tx) => cancelOrderAndRestoreStock(tx, order.id, 'Parallel cancel test'))
+    );
+
+    const results = await Promise.allSettled(attempts);
+    const successful = results.filter((r) => r.status === 'fulfilled');
+    const failed = results.filter((r) => r.status === 'rejected');
+
+    // Exactly 1 winner
+    expect(successful.length).toBe(1);
+    // Exactly 9 losers
+    expect(failed.length).toBe(9);
+
+    // Stock must be restored exactly once (0 + 2 = 2, NOT 20)
+    const finalListing = await prisma.listing.findUnique({ where: { id: listing.id } });
+    expect(finalListing?.quantity).toBe(2);
+    expect(finalListing?.status).toBe('ACTIVE');
+
+    const finalOrder = await prisma.order.findUnique({ where: { id: order.id } });
+    expect(finalOrder?.status).toBe('CANCELLED');
+  });
+
+  it('does not reactivate listing to ACTIVE upon cancellation if listing has expired', async () => {
+    if (!dbAvailable) return;
+    const listing = await prisma.listing.create({
+      data: {
+        businessId,
+        title: 'Expired Evening Samsa',
+        description: 'Hot samsa from yesterday',
+        category: 'Bakery',
+        originalPrice: 15000,
+        discountPercentage: 40,
+        discountedPrice: 9000,
+        quantity: 0,
+        pickupStart: new Date(Date.now() - 7200000),
+        pickupEnd: new Date(Date.now() - 3600000), // Expired 1 hour ago
+        expiryDate: new Date(Date.now() - 3600000),
+        status: 'SOLD_OUT',
+      },
+    });
+
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: 'BUP-TEST-EXP-001',
+        customerId: testUserId,
+        businessId,
+        totalOriginal: 15000,
+        totalDiscounted: 9000,
+        pickupCode: 'BUP-EXP1',
+        pickupStart: new Date(Date.now() - 7200000),
+        pickupEnd: new Date(Date.now() - 3600000),
+        status: 'CONFIRMED',
+        orderItems: {
+          create: [
+            {
+              listingId: listing.id,
+              title: listing.title,
+              quantity: 1,
+              pricePerUnit: 9000,
+              totalPrice: 9000,
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.$transaction((tx) => cancelOrderAndRestoreStock(tx, order.id, 'Cancel expired test'));
+
+    const updatedListing = await prisma.listing.findUnique({ where: { id: listing.id } });
+    expect(updatedListing?.quantity).toBe(1);
+    // MUST NOT be ACTIVE because pickupEnd has passed
+    expect(updatedListing?.status).not.toBe('ACTIVE');
+  });
+
+  it('does not reactivate listing to ACTIVE upon cancellation if listing was suspended by admin', async () => {
+    if (!dbAvailable) return;
+    const listing = await prisma.listing.create({
+      data: {
+        businessId,
+        title: 'Suspended Dish',
+        description: 'Flagged for moderation',
+        category: 'Meals',
+        originalPrice: 30000,
+        discountPercentage: 40,
+        discountedPrice: 18000,
+        quantity: 0,
+        pickupStart: new Date(),
+        pickupEnd: new Date(Date.now() + 3600000),
+        expiryDate: new Date(Date.now() + 86400000),
+        status: 'SUSPENDED',
+      },
+    });
+
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: 'BUP-TEST-SUSP-001',
+        customerId: testUserId,
+        businessId,
+        totalOriginal: 30000,
+        totalDiscounted: 18000,
+        pickupCode: 'BUP-SUS1',
+        pickupStart: new Date(),
+        pickupEnd: new Date(Date.now() + 3600000),
+        status: 'CONFIRMED',
+        orderItems: {
+          create: [
+            {
+              listingId: listing.id,
+              title: listing.title,
+              quantity: 1,
+              pricePerUnit: 18000,
+              totalPrice: 18000,
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.$transaction((tx) => cancelOrderAndRestoreStock(tx, order.id, 'Cancel suspended test'));
+
+    const updatedListing = await prisma.listing.findUnique({ where: { id: listing.id } });
+    expect(updatedListing?.quantity).toBe(1);
+    // MUST NOT be ACTIVE because it was suspended
+    expect(updatedListing?.status).toBe('SUSPENDED');
   });
 });

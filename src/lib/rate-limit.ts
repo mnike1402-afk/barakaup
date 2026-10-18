@@ -74,11 +74,16 @@ export function checkRateLimit(
   };
 }
 
-export function getClientIp(req: NextRequest | Request): string {
+export function getClientIp(
+  req: NextRequest | Request,
+  trustProxy = process.env.TRUST_PROXY === 'true'
+): string {
   const headers = req.headers;
-  const forwardedFor = headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim();
+  if (trustProxy) {
+    const forwardedFor = headers.get('x-forwarded-for');
+    if (forwardedFor) {
+      return forwardedFor.split(',')[0].trim();
+    }
   }
   const realIp = headers.get('x-real-ip');
   if (realIp) return realIp.trim();
@@ -107,8 +112,14 @@ export function createRateLimitResponse(result: RateLimitResult): NextResponse {
 // Preset rate limiters
 export const AUTH_RATE_LIMIT: RateLimitOptions = {
   windowMs: 60 * 1000, // 1 minute
-  max: 5, // 5 attempts per minute
-  identifierPrefix: 'auth_login',
+  max: 5, // 5 attempts per minute per IP
+  identifierPrefix: 'auth_login_ip',
+};
+
+export const AUTH_ACCOUNT_RATE_LIMIT: RateLimitOptions = {
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 5, // 5 failed attempts per account per 5 minutes
+  identifierPrefix: 'auth_login_account',
 };
 
 export const REGISTER_RATE_LIMIT: RateLimitOptions = {

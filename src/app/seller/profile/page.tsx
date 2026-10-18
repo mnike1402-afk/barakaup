@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { Store, MapPin, Phone, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { CITIES_AND_DISTRICTS } from '@/components/Navbar';
+import { logger } from '@/lib/logger';
 
 export default function SellerProfilePage() {
   const { user } = useAuth();
@@ -40,7 +41,7 @@ export default function SellerProfilePage() {
           }
         }
       } catch (e) {
-        console.error(e);
+        logger.error('Failed to load seller profile', e);
       } finally {
         setLoading(false);
       }
@@ -75,7 +76,7 @@ export default function SellerProfilePage() {
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (e) {
-      console.error(e);
+      logger.error('Failed to save seller profile', e);
     } finally {
       setSaving(false);
     }

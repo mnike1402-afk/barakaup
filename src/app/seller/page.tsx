@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatUZS } from '@/lib/pricing';
+import { logger } from '@/lib/logger';
 import {
   Store,
   DollarSign,
@@ -53,7 +54,7 @@ export default function SellerDashboardPage() {
         setAnalytics(data);
       }
     } catch (e) {
-      console.error(e);
+      logger.error('Failed to load seller analytics', e);
     } finally {
       setLoading(false);
     }

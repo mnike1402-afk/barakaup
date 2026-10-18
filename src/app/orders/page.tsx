@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatUZS } from '@/lib/pricing';
+import { logger } from '@/lib/logger';
 import {
   ShoppingBag,
   Clock,
@@ -56,7 +57,7 @@ export default function OrdersHistoryPage() {
           setOrders(data.orders || []);
         }
       } catch (err) {
-        console.error(err);
+        logger.error('Failed to fetch user orders', err);
       } finally {
         setLoading(false);
       }

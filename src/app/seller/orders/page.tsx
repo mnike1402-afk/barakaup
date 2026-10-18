@@ -6,6 +6,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/context/ToastContext';
 import PickupCountdown from '@/components/PickupCountdown';
 import { formatUZS } from '@/lib/pricing';
+import { logger } from '@/lib/logger';
 import {
   PackageCheck,
   CheckCircle2,
@@ -66,7 +67,7 @@ export default function SellerOrdersPage() {
         setOrders(data.orders || []);
       }
     } catch (e) {
-      console.error(e);
+      logger.error('Failed to fetch seller orders', e);
     } finally {
       setLoading(false);
     }

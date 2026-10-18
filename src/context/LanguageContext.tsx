@@ -1,7 +1,18 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Language, Translations, translations } from '@/lib/translations';
+import uzMessages from '../../messages/uz.json';
+import ruMessages from '../../messages/ru.json';
+import enMessages from '../../messages/en.json';
+
+export type Language = 'uz' | 'ru' | 'en';
+export type Translations = typeof uzMessages;
+
+export const translations: Record<Language, Translations> = {
+  uz: uzMessages,
+  ru: ruMessages,
+  en: enMessages,
+};
 
 interface LanguageContextType {
   language: Language;

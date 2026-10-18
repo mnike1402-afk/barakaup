@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { useLanguage } from '@/context/LanguageContext';
-import { Language } from '@/lib/translations';
+import { useLanguage, Language } from '@/context/LanguageContext';
 import {
   ShoppingBag,
   User,

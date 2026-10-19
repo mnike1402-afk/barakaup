@@ -1,6 +1,6 @@
 # Andijan Geodata Quality & Pipeline Verification Report
 
-- **Date:** 2026-10-18
+- **Date:** 2026-10-19
 - **Target Region:** Andijon viloyati (Uzbekistan, SOATO 1703)
 - **Spatial Reference System:** WGS 84 (EPSG:4326)
 - **Status:** Verified & Ingested
@@ -55,22 +55,22 @@ The raw geodata assets for the Andijan pilot market have been transformed from E
 
 | SOATO Code | Canonical District Name | Mahallas Count | Launch Zone Status |
 |---|---|:---:|:---:|
-| 1703401 | Andijon shahri | 94 | 🚀 Launch Zone (Active) |
-| 1703236 | Xo‘jaobod tumani | 39 | Expansion Zone |
-| 1703408 | Xonobod shahri | 15 | Expansion Zone |
-| 1703210 | Buloqboshi tumani | 37 | Expansion Zone |
-| 1703211 | Jalaquduq tumani | 63 | Expansion Zone |
-| 1703232 | Paxtaobod tumani | 67 | Expansion Zone |
-| 1703224 | Asaka tumani | 77 | 🚀 Launch Zone (Active) |
-| 1703214 | Izboskan tumani | 63 | Expansion Zone |
-| 1703202 | Oltinko‘l tumani | 59 | Expansion Zone |
-| 1703209 | Bo‘ston tumani | 25 | Expansion Zone |
-| 1703206 | Baliqchi tumani | 66 | Expansion Zone |
-| 1703203 | Andijon tumani | 79 | Expansion Zone |
-| 1703230 | Shahrixon tumani | 79 | Expansion Zone |
-| 1703220 | Qo‘rg‘ontepa tumani | 74 | Expansion Zone |
-| 1703217 | Ulug‘nor tumani | 24 | Expansion Zone |
-| 1703227 | Marhamat tumani | 48 | Expansion Zone |
+| 1703401 | undefined | 0 | 🚀 Launch Zone (Active) |
+| 1703236 | undefined | 0 | Expansion Zone |
+| 1703408 | undefined | 0 | Expansion Zone |
+| 1703210 | undefined | 0 | Expansion Zone |
+| 1703211 | undefined | 0 | Expansion Zone |
+| 1703232 | undefined | 0 | Expansion Zone |
+| 1703224 | undefined | 0 | 🚀 Launch Zone (Active) |
+| 1703214 | undefined | 0 | Expansion Zone |
+| 1703202 | undefined | 0 | Expansion Zone |
+| 1703209 | undefined | 0 | Expansion Zone |
+| 1703206 | undefined | 0 | Expansion Zone |
+| 1703203 | undefined | 0 | Expansion Zone |
+| 1703230 | undefined | 0 | Expansion Zone |
+| 1703220 | undefined | 0 | Expansion Zone |
+| 1703217 | undefined | 0 | Expansion Zone |
+| 1703227 | undefined | 0 | Expansion Zone |
 
 ---
 

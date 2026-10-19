@@ -2,8 +2,17 @@ const { Client } = require('pg');
 const fs = require('fs');
 const path = require('path');
 
+const connectionString =
+  process.env.DIRECT_URL ||
+  process.env.DATABASE_URL_UNPOOLED ||
+  process.env.DATABASE_URL ||
+  'postgresql://postgres:postgrespassword@localhost:5432/barakaup';
+
 const client = new Client({
-  connectionString: 'postgresql://postgres:postgrespassword@localhost:5432/barakaup',
+  connectionString,
+  ssl: connectionString.includes('neon.tech') || connectionString.includes('sslmode=require')
+    ? { rejectUnauthorized: false }
+    : undefined,
 });
 
 const TOPONYMS_PATH = path.resolve(__dirname, '../../data/reference/toponyms.json');

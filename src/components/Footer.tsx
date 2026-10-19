@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ShieldCheck, Leaf, MapPin, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -62,13 +63,13 @@ export default function Footer() {
           <div className="space-y-3">
             <h4 className="text-white font-bold text-sm">Platforma</h4>
             <ul className="text-xs space-y-1 text-[#C5D3CC]">
-              <li><a href="/marketplace" className="inline-block py-1 hover:text-white transition-colors">{t.navDeals}</a></li>
-              <li><a href="/map" className="inline-block py-1 hover:text-white transition-colors">{t.navMap}</a></li>
-              <li><a href="/orders" className="inline-block py-1 hover:text-white transition-colors">{t.navOrders}</a></li>
-              <li><a href="/seller" className="inline-block py-1 hover:text-white transition-colors">{t.navSellerDashboard}</a></li>
-              <li><a href="/food-safety" className="inline-block py-1 hover:text-white transition-colors">Oziq-ovqat xavfsizligi</a></li>
-              <li><a href="/privacy" className="inline-block py-1 hover:text-white transition-colors">Maxfiylik siyosati</a></li>
-              <li><a href="/terms" className="inline-block py-1 hover:text-white transition-colors">Ommaviy oferta</a></li>
+              <li><Link href="/marketplace" className="inline-block py-1 hover:text-white transition-colors">{t.navDeals}</Link></li>
+              <li><Link href="/map" className="inline-block py-1 hover:text-white transition-colors">{t.navMap}</Link></li>
+              <li><Link href="/orders" className="inline-block py-1 hover:text-white transition-colors">{t.navOrders}</Link></li>
+              <li><Link href="/seller" className="inline-block py-1 hover:text-white transition-colors">{t.navSellerDashboard}</Link></li>
+              <li><Link href="/food-safety" className="inline-block py-1 hover:text-white transition-colors">Oziq-ovqat xavfsizligi</Link></li>
+              <li><Link href="/privacy" className="inline-block py-1 hover:text-white transition-colors">Maxfiylik siyosati</Link></li>
+              <li><Link href="/terms" className="inline-block py-1 hover:text-white transition-colors">Ommaviy oferta</Link></li>
             </ul>
           </div>
         </div>
@@ -76,11 +77,11 @@ export default function Footer() {
         <div className="border-t border-white/10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#A3B8B0]">
           <p>© 2026 BarakaUP. Barcha huquqlar himoyalangan. Andijon, O&apos;zbekiston.</p>
           <div className="flex items-center gap-4 text-[11px]">
-            <a href="/privacy" className="hover:text-white transition-colors">Maxfiylik</a>
+            <Link href="/privacy" className="hover:text-white transition-colors">Maxfiylik</Link>
             <span>•</span>
-            <a href="/terms" className="hover:text-white transition-colors">Oferta</a>
+            <Link href="/terms" className="hover:text-white transition-colors">Oferta</Link>
             <span>•</span>
-            <a href="/consent" className="hover:text-white transition-colors">Rozilik</a>
+            <Link href="/consent" className="hover:text-white transition-colors">Rozilik</Link>
           </div>
           <p className="flex items-center gap-1.5 text-[#F3EFE6] font-medium">
             <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, use, useCallback } from 'react';
+import Link from 'next/link';
 import {
   CheckCircle2,
   Clock,
@@ -182,9 +183,9 @@ export default function OrderDetailPage({
         <AlertCircle className="w-12 h-12 text-red-400 mx-auto" />
         <h2 className="text-xl font-bold text-white">{t.orderNotFound}</h2>
         <p className="text-xs text-stone-400">{error || t.orderNotFound}</p>
-        <a href="/orders" className="btn-neon inline-block text-xs font-black px-5 py-2.5 rounded-xl shadow-lg">
+        <Link href="/orders" className="btn-neon inline-block text-xs font-black px-5 py-2.5 rounded-xl shadow-lg">
           {t.orderBackToOrders}
-        </a>
+        </Link>
       </div>
     );
   }
@@ -194,13 +195,13 @@ export default function OrderDetailPage({
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Back button */}
-      <a
+      <Link
         href="/orders"
         className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-400 hover:text-emerald-400 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>{t.orderBackToOrders}</span>
-      </a>
+      </Link>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-emerald-500/15">

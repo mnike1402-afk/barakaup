@@ -236,7 +236,7 @@ async function main() {
       headers: { 'Authorization': `Bearer ${cronSecret}` },
     });
     if (res.status !== 200) throw new Error(`Expected 200 OK, got ${res.status}`);
-    console.log(`Cleanup summary: expiredListings = ${res.json.expiredListings}, expiredOrders = ${res.json.expiredOrders}`);
+    console.log(`Cleanup summary: expiredHoldsReleased = ${res.json.summary?.expiredHoldsReleased}, listingsAutoClosed = ${res.json.summary?.listingsAutoClosed}, noShowOrdersMarked = ${res.json.summary?.noShowOrdersMarked}`);
   });
 
   // 15. Image upload

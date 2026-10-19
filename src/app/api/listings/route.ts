@@ -36,6 +36,8 @@ export async function GET(request: Request) {
 
     const where: any = {
       status: 'ACTIVE',
+      pickupEnd: { gt: new Date() },
+      quantity: { gt: 0 },
     };
 
     if (q) {

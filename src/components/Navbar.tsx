@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useLanguage, Language } from '@/context/LanguageContext';
@@ -69,7 +70,7 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Logo & Location */}
           <div className="flex items-center gap-5">
-            <a href="/" className="flex items-center gap-2.5 group">
+            <Link href="/" className="flex items-center gap-2.5 group">
               <div className="w-10 h-10 rounded-2xl bg-[#C9452A] flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
                 B
               </div>
@@ -86,7 +87,7 @@ export default function Navbar() {
                   {t.brandTagline}
                 </span>
               </div>
-            </a>
+            </Link>
 
             {/* Location selector pill */}
             <button
@@ -101,36 +102,36 @@ export default function Navbar() {
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center gap-6 text-xs font-bold text-white/90">
-            <a href="/marketplace" className="hover:text-[#F59E0B] transition-colors">
+            <Link href="/marketplace" className="hover:text-[#F59E0B] transition-colors">
               {t.navDeals}
-            </a>
-            <a href="/map" className="hover:text-[#F59E0B] transition-colors flex items-center gap-1">
+            </Link>
+            <Link href="/map" className="hover:text-[#F59E0B] transition-colors flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" />
               <span>{t.navMap}</span>
-            </a>
-            <a href="/#how-it-works" className="hover:text-[#F59E0B] transition-colors">
+            </Link>
+            <Link href="/#how-it-works" className="hover:text-[#F59E0B] transition-colors">
               {t.navHowItWorks}
-            </a>
-            <a href="/#safety" className="hover:text-[#F59E0B] transition-colors">
+            </Link>
+            <Link href="/#safety" className="hover:text-[#F59E0B] transition-colors">
               {t.navFoodSafety}
-            </a>
+            </Link>
             {user?.role === 'SELLER' && (
-              <a
+              <Link
                 href="/seller"
                 className="flex items-center gap-1.5 text-white bg-white/15 border border-white/30 px-3 py-1 rounded-xl hover:bg-white/25 transition-colors"
               >
                 <Store className="w-3.5 h-3.5" />
                 <span>{t.navSellerDashboard}</span>
-              </a>
+              </Link>
             )}
             {user?.role === 'ADMIN' && (
-              <a
+              <Link
                 href="/admin"
                 className="flex items-center gap-1.5 text-purple-200 bg-purple-900/60 border border-purple-400/30 px-3 py-1 rounded-xl hover:bg-purple-800/60 transition-colors"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>{t.navAdminConsole}</span>
-              </a>
+              </Link>
             )}
           </nav>
 
@@ -243,29 +244,29 @@ export default function Navbar() {
                       </span>
                     </div>
 
-                    <a href="/orders" className="flex items-center gap-2 px-4 py-2.5 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
+                    <Link href="/orders" className="flex items-center gap-2 px-4 py-2.5 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
                       <ShoppingBag className="w-4 h-4 text-[#1E3A2F]" />
                       <span>{t.navOrders} & {t.pickupCodeTitle}</span>
-                    </a>
+                    </Link>
 
                     {user.role === 'SELLER' && (
                       <>
-                        <a href="/seller" className="flex items-center gap-2 px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
+                        <Link href="/seller" className="flex items-center gap-2 px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
                           <Store className="w-4 h-4 text-[#1E3A2F]" />
                           <span>{t.navSellerDashboard}</span>
-                        </a>
-                        <a href="/seller/orders" className="flex items-center gap-2 px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
+                        </Link>
+                        <Link href="/seller/orders" className="flex items-center gap-2 px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#1E3A2F]">
                           <ShieldCheck className="w-4 h-4 text-[#1E3A2F]" />
                           <span>{t.pickupVerifyTitle}</span>
-                        </a>
+                        </Link>
                       </>
                     )}
 
                     {user.role === 'ADMIN' && (
-                      <a href="/admin" className="flex items-center gap-2 px-4 py-2 text-purple-700 hover:bg-purple-50">
+                      <Link href="/admin" className="flex items-center gap-2 px-4 py-2 text-purple-700 hover:bg-purple-50">
                         <ShieldCheck className="w-4 h-4" />
                         <span>{t.navAdminConsole}</span>
-                      </a>
+                      </Link>
                     )}
 
                     <div className="border-t border-stone-100 mt-1 pt-1">
@@ -327,27 +328,27 @@ export default function Navbar() {
               </span>
             </button>
 
-            <a
+            <Link
               href="/marketplace"
               className="block p-2 text-sm font-bold text-white hover:text-[#F59E0B] rounded-lg hover:bg-white/10"
               onClick={() => setMobileMenuOpen(false)}
             >
               {t.navDeals}
-            </a>
-            <a
+            </Link>
+            <Link
               href="/map"
               className="block p-2 text-sm font-bold text-white hover:text-[#F59E0B] rounded-lg hover:bg-white/10"
               onClick={() => setMobileMenuOpen(false)}
             >
               {t.navMap}
-            </a>
-            <a
+            </Link>
+            <Link
               href="/orders"
               className="block p-2 text-sm font-bold text-white hover:text-[#F59E0B] rounded-lg hover:bg-white/10"
               onClick={() => setMobileMenuOpen(false)}
             >
               {t.navOrders}
-            </a>
+            </Link>
           </div>
         )}
       </header>

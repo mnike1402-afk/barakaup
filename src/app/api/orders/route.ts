@@ -153,7 +153,14 @@ export async function POST(request: Request) {
       const initialPaymentStatus = data.paymentMethod === 'MOCK' ? 'PAID' : 'PENDING';
       const heldUntil = new Date(Date.now() + 10 * 60 * 1000); // 10-minute reservation hold
 
-      // 5. Create Order record
+      // 5. Fetch platform settings and compute platform commission
+      const settings = (await tx.platformSettings.findUnique({
+        where: { id: 'global' },
+      })) || { commissionPercentage: 15 };
+      const commissionPercentage = settings.commissionPercentage ?? 15;
+      const platformCommission = Math.round(totalDiscounted * (commissionPercentage / 100));
+
+      // 6. Create Order record
       let order = await tx.order.create({
         data: {
           orderNumber,
@@ -161,6 +168,7 @@ export async function POST(request: Request) {
           businessId,
           totalOriginal,
           totalDiscounted,
+          platformCommission,
           status: initialStatus,
           paymentStatus: initialPaymentStatus,
           pickupCode,

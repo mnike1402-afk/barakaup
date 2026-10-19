@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       const dbStreets = await prisma.$queryRaw<any[]>`
         SELECT * FROM (
           SELECT DISTINCT ON (
-            replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), chr(96), ''''),
+            replace(replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), 'ʼ', ''''), chr(96), ''''),
             "districtName"
           )
             id,
@@ -38,14 +38,14 @@ export async function GET(request: Request) {
             "mahallaSoato",
             "districtName",
             CASE 
-              WHEN replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), chr(96), '''') ILIKE ${prefixPattern} THEN 1
-              WHEN replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), chr(96), '''') ILIKE ${containsPattern} THEN 2
+              WHEN replace(replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), 'ʼ', ''''), chr(96), '''') ILIKE ${prefixPattern} THEN 1
+              WHEN replace(replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), 'ʼ', ''''), chr(96), '''') ILIKE ${containsPattern} THEN 2
               ELSE 3
             END AS priority,
             similarity(name, ${normalizedQ}) AS sim
           FROM "Street"
           WHERE 
-            replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), chr(96), '''') ILIKE ${containsPattern}
+            replace(replace(replace(replace(replace(name, '‘', ''''), '’', ''''), 'ʻ', ''''), 'ʼ', ''''), chr(96), '''') ILIKE ${containsPattern}
             OR similarity(name, ${normalizedQ}) > 0.3
         ) sub
         ORDER BY priority ASC, sim DESC, name ASC
